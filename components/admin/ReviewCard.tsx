@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { flagLabels, idLabels, proofLabels } from "../../lib/admin-labels";
+import { flagLabels, idLabels, proofLabels, reviewDocuments, statusLabels } from "../../lib/admin-labels";
 import { checklistItems, currentAdmin, type Submission } from "../../lib/admin-placeholder";
-import { completedChecks, decisionDate, findAdmin, queueHref } from "../../lib/admin-review";
+import { completedChecks, decisionDate, findAdmin, formatWaitingDays, queueHref } from "../../lib/admin-review";
 import { Dropdown, type DropdownItem } from "../ui/Dropdown";
 import { ArchiveIcon, ChatIcon, ClockIcon, MoreIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
@@ -32,7 +32,7 @@ export function ReviewCard({ submission, query, options, notify }: {
   } else if (submission.status === "in-review" && submission.assignedTo === currentAdmin.id) {
     items.push({ id: "unassign", label: "Unassign", onSelect: () => {
       updateReview(submission.id, { type: "unassign" });
-      notify(`${submission.name} returned to Pending.`, submission.id);
+      notify(`${submission.name} returned to ${statusLabels.pending}.`, submission.id);
     } });
   }
 
@@ -55,7 +55,7 @@ export function ReviewCard({ submission, query, options, notify }: {
         </div>
         <h3 id={`name-${submission.id}`}>{submission.name}</h3>
         <p className="admin-card-description">
-          <span>Submitted {submission.waitingDays} {submission.waitingDays === 1 ? "day" : "days"} ago</span>
+          <span>Submitted {formatWaitingDays(submission.waitingDays)}</span>
           <span> · Proof: {proofLabels[submission.proofType]}</span>
         </p>
         {options.checklist && (
@@ -69,7 +69,7 @@ export function ReviewCard({ submission, query, options, notify }: {
           <span className={`admin-initial${assignee ? "" : " admin-initial-empty"}`} title={assignee?.name ?? "Unassigned"}>
             <span className="sr-only">{assignee?.name ?? "Unassigned"}</span><span aria-hidden="true">{assignee?.initials}</span>
           </span>
-          <span className="admin-card-counter" title="Documents"><ArchiveIcon /><span className="sr-only">Documents </span>2</span>
+          <span className="admin-card-counter" title="Documents"><ArchiveIcon /><span className="sr-only">Documents </span>{reviewDocuments.length}</span>
           <span className="admin-card-counter" title="Notes"><ChatIcon /><span className="sr-only">Notes </span>{submission.notesCount}</span>
           {options.waiting && <span className="admin-card-counter" title="Waiting time"><ClockIcon /><span className="sr-only">Waiting time </span>{submission.waitingDays}d</span>}
         </div>

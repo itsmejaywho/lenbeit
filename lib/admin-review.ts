@@ -48,6 +48,14 @@ export function findAdmin(id: Submission["assignedTo"]) {
   return mockAdmins.find((admin) => admin.id === id);
 }
 
+export function byLongestWait(a: Submission, b: Submission) {
+  return b.waitingDays - a.waitingDays;
+}
+
+export function formatWaitingDays(days: number) {
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
 export function decisionDate(date: string) {
   return new Intl.DateTimeFormat("en-SG", { timeZone: "Asia/Singapore", day: "numeric", month: "short", year: "numeric" }).format(new Date(date));
 }

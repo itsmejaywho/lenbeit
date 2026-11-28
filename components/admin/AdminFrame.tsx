@@ -23,9 +23,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const { submissions } = useAdminQueue();
   const active = adminNavItems.find((item) => isNavItemActive(item, pathname));
   const section = active && adminSubNav[active.id];
-  const requestedQueue = searchParams.get("queue");
-  const activeQueue = section?.groups.some((group) => group.items.some((item) => item.id === requestedQueue)) ? requestedQueue : "all";
-  const view = searchParams.get("view");
+  const requestedQueue = searchParams.get("queue") ?? "all";
   const accountItems = adminNavItems.filter((item) => item.id === "settings").map(({ id, label, href }) => ({
     id, label, icon: <SettingsIcon />, onSelect: () => router.push(href),
   }));
@@ -34,14 +32,21 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   for (const submission of submissions) {
     for (const id of [submission.status, ...submission.flags]) counts[id] = (counts[id] ?? 0) + 1;
   }
+  const subNavProps = section && {
+    section,
+    active: section.groups.some((group) => group.items.some(({ id }) => id === requestedQueue)) ? requestedQueue : "all",
+    counts,
+    team: mockAdmins,
+    view: searchParams.get("view"),
+  };
 
   return (
     <div className="dashboard-viewport admin-viewport">
-      <div className={`dashboard-shell admin-shell${section ? " admin-shell-has-subnav" : ""}`}>
+      <div className={`dashboard-shell admin-shell${subNavProps ? " admin-shell-has-subnav" : ""}`}>
         <SidebarNav items={adminNavItems} userStatus={adminUser} label="Admin dashboard" homeHref="/admin" badge="Admin" accountItems={accountItems} />
-        {section && (
+        {subNavProps && (
           <aside className="admin-subnav-desktop">
-            <SubNav section={section} active={activeQueue ?? "all"} counts={counts} team={mockAdmins} view={view} />
+            <SubNav {...subNavProps} />
           </aside>
         )}
         <div className="dashboard-main-column admin-main">
@@ -50,17 +55,17 @@ export function AdminFrame({ children }: { children: ReactNode }) {
               <span className="admin-tag">Admin</span>
               <span>{active?.label}</span>
             </div>
-            {section && <button className="button button-outline admin-drawer-trigger" type="button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><ListIcon /> Menu</button>}
+            {subNavProps && <button className="button button-outline admin-drawer-trigger" type="button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><ListIcon /> Menu</button>}
             <DemoRoleSwitcher role="admin" />
             <div className="admin-mobile-account"><DashboardAccountMenu userStatus={adminUser} location="header" palette items={accountItems} /></div>
           </header>
           {children}
         </div>
       </div>
-      {section && (
+      {subNavProps && (
         <dialog className="admin-drawer" aria-labelledby="admin-drawer-title" ref={drawer}>
           <header><h2 id="admin-drawer-title">{active?.label}</h2><form method="dialog"><button className="button button-outline">Close</button></form></header>
-          <SubNav section={section} active={activeQueue ?? "all"} counts={counts} team={mockAdmins} view={view} onNavigate={() => drawer.current?.close()} />
+          <SubNav {...subNavProps} onNavigate={() => drawer.current?.close()} />
         </dialog>
       )}
     </div>

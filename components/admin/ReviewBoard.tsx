@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { flagLabels, idLabels, proofLabels, reviewStatuses, statusLabels, type ReviewStatus } from "../../lib/admin-labels";
 import { checklistItems, currentAdmin, type Submission } from "../../lib/admin-placeholder";
-import { completedChecks, findAdmin, queueHref } from "../../lib/admin-review";
+import { byLongestWait, completedChecks, findAdmin, queueHref } from "../../lib/admin-review";
 import { Dropdown } from "../ui/Dropdown";
 import { StatusChip } from "../ui/StatusChip";
 import { BoxIcon, EyeIcon, FilterIcon, ListIcon, SearchIcon, UserIcon } from "../ui/icons";
@@ -93,7 +93,7 @@ export function ReviewBoard() {
   const activeFilters = Object.values(filters).filter((value) => value !== "").length;
   const term = search.trim().toLowerCase();
   const phoneTerm = /^[+\d\s().-]+$/.test(term) ? term.replace(/\D/g, "") : "";
-  const oldestFirst = [...submissions].sort((a, b) => b.waitingDays - a.waitingDays);
+  const oldestFirst = [...submissions].sort(byLongestWait);
   const oldestPending = oldestFirst.find((item) => item.status === "pending" && !item.assignedTo);
   const visible = oldestFirst.filter((item) => {
     if (Object.hasOwn(statusLabels, queue) && item.status !== queue) return false;

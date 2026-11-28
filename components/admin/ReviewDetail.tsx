@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { checklistLabels, flagLabels, idLabels, proofLabels, statusLabels } from "../../lib/admin-labels";
+import { checklistLabels, flagLabels, idLabels, proofLabels, reviewDocuments, statusLabels } from "../../lib/admin-labels";
 import { checklistItems, currentAdmin, type Submission } from "../../lib/admin-placeholder";
-import { completedChecks, decisionDate, findAdmin, isOpenReview, queueHref } from "../../lib/admin-review";
+import { byLongestWait, completedChecks, decisionDate, findAdmin, formatWaitingDays, isOpenReview, queueHref } from "../../lib/admin-review";
 import { Placeholder } from "../Placeholder";
 import { DetailCard } from "../ui/DetailCard";
 import { DetailField } from "../ui/DetailField";
@@ -13,8 +13,7 @@ import { StatusChip } from "../ui/StatusChip";
 import { ArchiveIcon, ChatIcon, ListIcon, ShieldCheckIcon, UserIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
 
-const documentTypes = { id: "Government ID", proof: "Property proof" } as const;
-type DialogKind = "approve" | "reject" | "take-over" | keyof typeof documentTypes;
+type DialogKind = "approve" | "reject" | "take-over" | (typeof reviewDocuments)[number]["kind"];
 
 export function ReviewDetail({ id }: { id: string }) {
   const { submissions } = useAdminQueue();
@@ -28,7 +27,7 @@ function ReviewScreen({ submission }: { submission: Submission }) {
   const { id, status, assignedTo, decision } = submission;
   const [sequence] = useState(() => reviewSequence?.ids.includes(id) ? reviewSequence : {
     status,
-    ids: submissions.filter((item) => item.status === status).sort((a, b) => b.waitingDays - a.waitingDays).map((item) => item.id),
+    ids: submissions.filter((item) => item.status === status).sort(byLongestWait).map((item) => item.id),
   });
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
@@ -69,10 +68,11 @@ function ReviewScreen({ submission }: { submission: Submission }) {
     dialog.current?.close();
   }
 
-  const document = dialogKind === "id" || dialogKind === "proof" ? dialogKind : null;
-  const dialogTitle = document ? documentTypes[document]
-    : dialogKind === "take-over" ? "Take over this review?"
-    : dialogKind === "reject" ? "Reject this submission?" : "Approve this submission?";
+  const document = reviewDocuments.find(({ kind }) => kind === dialogKind);
+  const dialogTitle = document?.label ?? (
+    dialogKind === "take-over" ? "Take over this review?"
+      : dialogKind === "reject" ? "Reject this submission?" : "Approve this submission?"
+  );
 
   return (
     <main className="admin-review-detail">
@@ -105,17 +105,17 @@ function ReviewScreen({ submission }: { submission: Submission }) {
               <DetailField label="Email" value={submission.email} />
               <DetailField label="Phone" value={submission.phone} />
               <DetailField label="Assignee" value={assignee?.name ?? "Unassigned"} />
-              <DetailField label="Submitted" value={`${submission.waitingDays} ${submission.waitingDays === 1 ? "day" : "days"} ago`} />
+              <DetailField label="Submitted" value={formatWaitingDays(submission.waitingDays)} />
             </div>
           </DetailCard>
           <DetailCard icon={<ArchiveIcon />} title="Documents">
-            {(Object.keys(documentTypes) as (keyof typeof documentTypes)[]).map((kind) => (
+            {reviewDocuments.map(({ kind, label }) => (
               <div className="admin-document-row" key={kind}>
-                <DetailField label={documentTypes[kind]} value={kind === "id" ? idLabels[submission.idType] : proofLabels[submission.proofType]} />
+                <DetailField label={label} value={kind === "id" ? idLabels[submission.idType] : proofLabels[submission.proofType]} />
                 <button className="button button-outline" type="button" onClick={() => {
                   // TODO: Authorize document access on the server and write an audit log entry for every view.
                   showDialog(kind);
-                }}>View <span className="sr-only">{documentTypes[kind]}</span></button>
+                }}>View <span className="sr-only">{label}</span></button>
               </div>
             ))}
           </DetailCard>

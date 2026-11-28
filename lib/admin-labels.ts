@@ -22,6 +22,11 @@ export const reviewFlags = Object.keys(flagLabels) as ReviewFlag[];
 export const idLabels = { passport: "Passport", "drivers-license": "Driver’s license", "national-id": "National ID" } as const;
 export const proofLabels = { "tax-document": "Tax receipt", "utility-bill": "Utility bill", authorization: "Authorization letter" } as const;
 
+export const reviewDocuments = [
+  { kind: "id", label: "Government ID" },
+  { kind: "proof", label: "Property proof" },
+] as const;
+
 export const checklistLabels = {
   identity: "ID is valid and readable",
   name: "Name matches the submission",
