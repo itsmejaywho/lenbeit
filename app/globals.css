@@ -577,6 +577,8 @@ select:focus-visible {
 
 .shared-dropdown-panel { display: grid; gap: 12px; padding: 8px; }
 .shared-dropdown-panel > .button { justify-self: end; min-height: 36px; }
+.shared-dropdown-item[aria-disabled="true"] { cursor: default; color: var(--dd-muted); }
+.shared-dropdown-disabled-reason { display: block; margin-top: 3px; font-size: 11px; line-height: 1.3; }
 
 @media (max-width: 767px) {
   .shared-dropdown-item {

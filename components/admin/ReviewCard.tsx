@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { flagLabels, idLabels, proofLabels, reviewDocuments, statusLabels } from "../../lib/admin-labels";
-import { checklistItems, currentAdmin, type Submission } from "../../lib/admin-placeholder";
-import { completedChecks, decisionDate, findAdmin, formatWaitingDays, queueHref } from "../../lib/admin-review";
+import { checklistItems, type Submission } from "../../lib/admin-placeholder";
+import { completedChecks, decisionDate, formatWaitingDays, isOwnSubmission, queueHref } from "../../lib/admin-review";
 import { Dropdown, type DropdownItem } from "../ui/Dropdown";
 import { ArchiveIcon, ChatIcon, ClockIcon, MoreIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
@@ -18,18 +18,18 @@ export function ReviewCard({ submission, query, options, notify }: {
   notify: (message: string, submissionId?: string) => void;
 }) {
   const router = useRouter();
-  const { updateReview } = useAdminQueue();
+  const { members, user, updateReview } = useAdminQueue();
   const href = queueHref(query, submission.id);
-  const assignee = findAdmin(submission.assignedTo);
+  const assignee = members.find(({ id }) => id === submission.assignedTo);
   const checked = completedChecks(submission);
   const items: DropdownItem[] = [{ id: "open", label: "Open review", onSelect: () => router.push(href) }];
 
-  if (submission.status === "pending" && !submission.assignedTo) {
+  if (submission.status === "pending" && !submission.assignedTo && !isOwnSubmission(submission, user)) {
     items.push({ id: "assign", label: "Assign to me", onSelect: () => {
       updateReview(submission.id, { type: "assign" });
       notify(`${submission.name} assigned to you.`, submission.id);
     } });
-  } else if (submission.status === "in-review" && submission.assignedTo === currentAdmin.id) {
+  } else if (submission.status === "in-review" && submission.assignedTo === user.id && !isOwnSubmission(submission, user)) {
     items.push({ id: "unassign", label: "Unassign", onSelect: () => {
       updateReview(submission.id, { type: "unassign" });
       notify(`${submission.name} returned to ${statusLabels.pending}.`, submission.id);
@@ -64,7 +64,7 @@ export function ReviewCard({ submission, query, options, notify }: {
             <progress aria-label="Checklist progress" value={checked} max={checklistItems.length} />
           </div>
         )}
-        {submission.decision && <p className="admin-card-decision">{decisionDate(submission.decision.date)} · {findAdmin(submission.decision.reviewer)?.name}</p>}
+        {submission.decision && <p className="admin-card-decision">{decisionDate(submission.decision.date)} · {members.find(({ id }) => id === submission.decision?.reviewer)?.name}</p>}
         <div className="admin-card-footer">
           <span className={`admin-initial${assignee ? "" : " admin-initial-empty"}`} title={assignee?.name ?? "Unassigned"}>
             <span className="sr-only">{assignee?.name ?? "Unassigned"}</span><span aria-hidden="true">{assignee?.initials}</span>

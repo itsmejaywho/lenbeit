@@ -115,6 +115,10 @@ export function PeopleIcon(props: IconProps) {
   return <IconFrame {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></IconFrame>;
 }
 
+export function PeoplePlusIcon(props: IconProps) {
+  return <IconFrame {...props}><path d="M3 21v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v2M19 8v6m-3-3h6" /><circle cx="9.5" cy="7" r="4" /></IconFrame>;
+}
+
 export function CalendarIcon(props: IconProps) {
   return <IconFrame {...props}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></IconFrame>;
 }
@@ -195,7 +199,7 @@ export function ClockIcon(props: IconProps) {
   return <IconFrame {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></IconFrame>;
 }
 
-export type DashboardNavIconName = "home" | "shield-check" | "tag" | "chat" | "people" | "help" | "settings" | "list" | "archive";
+export type DashboardNavIconName = "home" | "shield-check" | "tag" | "chat" | "people" | "people-plus" | "help" | "settings" | "list" | "archive";
 
 export function DashboardNavIcon({ name, ...props }: IconProps & { name: DashboardNavIconName }) {
   switch (name) {
@@ -204,6 +208,7 @@ export function DashboardNavIcon({ name, ...props }: IconProps & { name: Dashboa
     case "tag": return <TagIcon {...props} />;
     case "chat": return <ChatIcon {...props} />;
     case "people": return <PeopleIcon {...props} />;
+    case "people-plus": return <PeoplePlusIcon {...props} />;
     case "help": return <HelpIcon {...props} />;
     case "settings": return <SettingsIcon {...props} />;
     case "list": return <ListIcon {...props} />;

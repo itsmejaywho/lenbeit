@@ -39,6 +39,7 @@ export type DropdownItem = {
   onSelect?: () => void;
   variant?: "danger";
   dividerBefore?: boolean;
+  disabledReason?: string;
 };
 
 type DropdownProps = {
@@ -48,6 +49,7 @@ type DropdownProps = {
   variant?: "boxed" | "inline" | "icon";
   placement?: "bottom-start" | "bottom-end" | "right-end";
   id?: string;
+  disabled?: boolean;
   label?: string;
   value?: string;
   onChange?: (value: string) => void;
@@ -100,6 +102,7 @@ export function Dropdown({
   variant = "boxed",
   placement,
   id,
+  disabled,
   label,
   value,
   onChange,
@@ -221,6 +224,7 @@ export function Dropdown({
   }, [open]);
 
   const choose = (item: DropdownItem) => {
+    if (item.disabledReason) return;
     if (selectStyle) onChange?.(item.id);
     item.onSelect?.();
     closeMenu();
@@ -307,6 +311,7 @@ export function Dropdown({
               className: `shared-dropdown-item${item.variant === "danger" ? " shared-dropdown-item-danger" : ""}${item.dividerBefore ? " shared-dropdown-item-divider" : ""}`,
               role: selectStyle ? "option" : "menuitem",
               "aria-selected": selectStyle ? item.id === value : undefined,
+              "aria-disabled": item.disabledReason ? true : undefined,
               key: item.id,
               ref: (element: HTMLButtonElement | HTMLAnchorElement | null) => {
                 itemRefs.current[index] = element;
@@ -316,13 +321,13 @@ export function Dropdown({
             const contents = (
               <>
                 {item.icon && <span className="shared-dropdown-icon">{item.icon}</span>}
-                <span>{item.label}</span>
+                <span>{item.label}{item.disabledReason && <small className="shared-dropdown-disabled-reason">{item.disabledReason}</small>}</span>
                 {variant === "inline" && selectStyle && item.id === value && (
                   <span className="shared-dropdown-check"><CheckIcon /></span>
                 )}
               </>
             );
-            return item.href && !selectStyle ? (
+            return item.href && !selectStyle && !item.disabledReason ? (
               <a {...commonProps} href={item.href} key={item.id}>
                 {contents}
               </a>
@@ -341,6 +346,7 @@ export function Dropdown({
     <div className={`shared-dropdown ${variantClass} ${className}`} ref={rootRef} style={variables} onKeyDown={handleKeyDown}>
       <button
         id={id}
+        disabled={disabled}
         aria-haspopup={popupRole}
         aria-expanded={open}
         aria-controls={menuId}

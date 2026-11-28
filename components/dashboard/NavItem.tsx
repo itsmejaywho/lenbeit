@@ -6,10 +6,15 @@ import type { DashboardNavItem } from "../../lib/dashboard-nav";
 import type { DashboardUserStatus } from "../../lib/mock-user";
 import { DashboardNavIcon, LockIcon } from "../ui/icons";
 
-export type SidebarNavItem = DashboardNavItem & { exact?: boolean };
+export type SidebarNavItem<Permission extends string = string> = DashboardNavItem & {
+  exact?: boolean;
+  permission?: Permission;
+  lockWhenDenied?: boolean;
+};
 
-type NavItemProps = {
-  item: SidebarNavItem;
+type NavItemProps<Permission extends string> = {
+  item: SidebarNavItem<Permission>;
+  can?: (permission: Permission) => boolean;
   currentPath: string;
   userStatus: DashboardUserStatus;
   mode: "desktop" | "mobile";
@@ -28,10 +33,11 @@ function lockMessage(item: DashboardNavItem, userStatus: DashboardUserStatus) {
   return "";
 }
 
-export function NavItem({ item, currentPath, userStatus, mode }: NavItemProps) {
+export function NavItem<Permission extends string>({ item, can, currentPath, userStatus, mode }: NavItemProps<Permission>) {
   const [showTooltip, setShowTooltip] = useState(false);
   const active = isNavItemActive(item, currentPath);
-  const message = lockMessage(item, userStatus);
+  const denied = item.permission !== undefined && !can?.(item.permission);
+  const message = denied ? "You do not have permission to open this page." : lockMessage(item, userStatus);
   const locked = Boolean(message);
   const tooltipId = `dashboard-nav-tip-${mode}-${item.id}`;
   const classes = [
@@ -59,10 +65,12 @@ export function NavItem({ item, currentPath, userStatus, mode }: NavItemProps) {
     },
   };
 
+  if (denied && !item.lockWhenDenied) return null;
+
   return (
     <span className="dashboard-nav-entry">
       {locked ? (
-        <button type="button" {...commonProps}>
+        <button type="button" aria-disabled={denied || undefined} {...commonProps}>
           <span className="dashboard-nav-icon"><DashboardNavIcon name={item.icon} /></span>
           {mode === "mobile" && <span className="dashboard-nav-mobile-label">{item.label}</span>}
           <span className="dashboard-nav-text">{item.label}</span>

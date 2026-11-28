@@ -1,0 +1,64 @@
+.team-page { display: flex; flex-direction: column; gap: 14px; }
+.team-page > * { flex-shrink: 0; }
+.team-page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.team-page-heading h1 { margin: 0 0 4px; font-size: 28px; font-weight: 700; letter-spacing: -.035em; }
+.team-page-heading p { margin: 0; color: var(--pending-text); font-size: 13px; line-height: 1.4; }
+.team-notice { margin: 0; color: var(--success-text); font-size: 13px; overflow-wrap: anywhere; }
+.team-notice:not(:empty) { padding: 9px 12px; border: 1px solid var(--success-border); border-radius: 8px; background: var(--success-bg); }
+.team-notice:empty { position: absolute; }
+
+.team-roster, .team-permissions { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.team-roster th, .team-roster td, .team-permissions th, .team-permissions td { padding: 9px 7px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.team-roster thead th, .team-permissions thead th { color: var(--pending-text); font-size: 12px; font-weight: 700; }
+.team-roster tbody tr:last-child > *, .team-permissions tbody tr:last-child > * { border-bottom: 0; }
+.team-roster th:first-child, .team-permissions th:first-child { padding-left: 0; }
+.team-roster td:last-child, .team-permissions td:last-child { padding-right: 0; }
+.team-roster .team-role-cell { width: 165px; }
+.team-roster .team-action-cell { width: 44px; text-align: right; }
+.team-member-identity { display: flex; align-items: center; gap: 8px; color: var(--text); }
+.team-member-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.team-member-email { display: block; margin-top: 3px; color: var(--pending-text); font-size: 12px; font-weight: 400; }
+.team-you { margin-left: 5px; color: var(--pending-text); font-size: 11px; font-weight: 400; }
+.team-roster .shared-dropdown-trigger:not(.shared-dropdown-trigger-icon) { min-height: 36px; padding-inline: 8px; }
+.team-roster .shared-dropdown-trigger:disabled { cursor: default; background: var(--pending-bg); color: var(--pending-text); }
+.team-role-reason { margin-top: 4px; }
+.team-cell-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.team-page .verification-status-chip.is-active { border-color: var(--success-border); background: var(--success-bg); color: var(--success-text); }
+.team-page .verification-status-chip.is-invited { border-color: var(--input-border); background: var(--cream); color: var(--text); }
+.team-page .verification-status-chip.is-deactivated { border-color: var(--input-border); background: var(--pending-bg); color: var(--pending-text); }
+
+.team-support-cards { display: grid; align-items: start; gap: 14px; }
+.team-permissions tbody th { font-weight: 400; }
+.team-permissions td > span { display: inline-flex; align-items: center; gap: 4px; color: var(--success-text); }
+.team-permissions svg, .team-role-preview svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.team-dialog { width: min(480px, calc(100% - 24px)); }
+.team-invite-form, .team-form-field { display: grid; gap: 12px; }
+.team-form-field { gap: 5px; }
+.team-form-field label { color: var(--text); font-size: 13px; font-weight: 600; }
+.team-form-field :is(input, textarea) { width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.team-form-field .shared-dropdown-trigger { border-color: var(--muted); }
+.team-form-field textarea { resize: vertical; }
+.team-form-field [aria-invalid="true"] { border-color: var(--danger); }
+.team-field-error { margin: 0; color: var(--danger); font-size: 12px; }
+.team-field-error:empty { position: absolute; }
+.team-role-preview { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--pending-bg); }
+.team-role-preview h3 { margin: 0 0 5px; font-size: 12px; }
+.team-role-preview ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.team-role-preview li { display: flex; align-items: center; gap: 6px; color: var(--pending-text); font-size: 12px; }
+.team-confirm-copy { margin: 0; color: var(--pending-text); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+
+@media (min-width: 980px) {
+  .team-support-cards { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+@media (max-width: 767px) {
+  .team-roster, .team-roster tbody { display: block; }
+  .team-roster thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .team-roster tbody { display: grid; gap: 9px; }
+  .team-roster tbody tr { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 8px; padding: 9px; border: 1px solid var(--border); border-radius: 9px; }
+  .team-roster tbody tr > * { min-width: 0; padding: 0; border: 0; }
+  .team-roster .team-member-cell { grid-column: 1 / -1; padding-right: 38px; }
+  .team-roster .team-role-cell { width: auto; }
+  .team-roster .team-action-cell { position: absolute; top: 8px; right: 8px; width: auto; }
+  .team-cell-label { position: static; display: block; width: auto; height: auto; overflow: visible; clip-path: none; margin-bottom: 4px; color: var(--pending-text); font-size: 11px; font-weight: 600; }
+}

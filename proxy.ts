@@ -1,10 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { demoRoleCookie } from "./lib/demo-role";
+import { adminNavItems } from "./lib/admin-nav";
+import { can } from "./lib/admin-roles";
+import { demoRoleCookie, readDemoRole } from "./lib/demo-role";
 
 export function proxy(request: NextRequest) {
-  // TODO: Verify the authenticated admin role on every backend request. This cookie only controls the local demo.
-  if (process.env.NODE_ENV !== "development" || request.cookies.get(demoRoleCookie)?.value !== "admin") {
+  // UX only. This is NOT security. The PHP backend must check the permission on every request.
+  // TODO: Require two-factor authentication for staff. Public registration must never create reviewers or admins.
+  const role = readDemoRole(request.cookies.get(demoRoleCookie)?.value);
+  if (process.env.NODE_ENV !== "development" || role === "landlord") {
     return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+  let pathname = request.nextUrl.pathname;
+  try {
+    pathname = decodeURI(pathname);
+  } catch {
+    // Leave malformed paths to Next.js while checking any recognizable prefix below.
+  }
+  const restricted = adminNavItems.find(({ href, permission }) => permission && (pathname === href || pathname.startsWith(`${href}/`)));
+  if (restricted?.permission && !can({ role }, restricted.permission)) {
+    return NextResponse.redirect(new URL("/admin", request.url));
   }
   return NextResponse.next();
 }

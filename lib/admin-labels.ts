@@ -1,4 +1,20 @@
+import { staffRoles, type Permission, type StaffRole } from "./admin-roles";
+
 export const adminQueuePath = "/admin/landlords";
+export const adminTeamPath = "/admin/team";
+
+export const roleLabels = { admin: "Admin", reviewer: "Reviewer" } satisfies Record<StaffRole, string>;
+export const staffRoleOptions = staffRoles.map((id) => ({ id, label: roleLabels[id] }));
+export const memberStatusLabels = { active: "Active", invited: "Invited", deactivated: "Deactivated" } as const;
+export type MemberStatus = keyof typeof memberStatusLabels;
+export const permissionLabels = {
+  review_landlords: "Review landlord applications",
+  view_documents: "View verification documents",
+  reopen_cases: "Reopen cases",
+  manage_team: "Manage the team",
+  view_audit_log: "View the audit log",
+  manage_settings: "Manage settings",
+} satisfies Record<Permission, string>;
 
 export const statusLabels = {
   pending: "Pending",

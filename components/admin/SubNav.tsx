@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import type { SubNavSection } from "../../lib/admin-subnav";
-import { Dropdown } from "../ui/Dropdown";
 import { PlusIcon } from "../ui/icons";
 
 type TeamMember = { id: string; name: string; initials: string; online: boolean };
 
-export function SubNav({ section, active, counts, team, view, onNavigate }: {
+export function SubNav({ section, active, counts, team, inviteHref, view, onNavigate }: {
   section: SubNavSection;
   active: string;
   counts: Readonly<Record<string, number>>;
   team: readonly TeamMember[];
+  inviteHref?: string;
   view: string | null;
   onNavigate?: () => void;
 }) {
@@ -36,11 +36,11 @@ export function SubNav({ section, active, counts, team, view, onNavigate }: {
           </ul>
         </section>
       ))}
-      {section.showTeam && (
+      {section.showTeam && team.length > 0 && (
         <section className="admin-team">
           <div className="admin-team-heading">
             <h2>Team</h2>
-            <Dropdown items={[{ id: "soon", label: "Coming soon" }]} trigger={<PlusIcon />} variant="icon" placement="bottom-end" aria-label="Add team member" palette />
+            {inviteHref && <Link className="admin-team-invite" href={inviteHref} aria-label="Invite team member" onNavigate={onNavigate}><PlusIcon /></Link>}
           </div>
           <ul>
             {team.map((member) => (

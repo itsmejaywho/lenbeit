@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { checklistLabels, flagLabels, idLabels, proofLabels, reviewDocuments, statusLabels } from "../../lib/admin-labels";
-import { checklistItems, currentAdmin, type Submission } from "../../lib/admin-placeholder";
-import { byLongestWait, completedChecks, decisionDate, findAdmin, formatWaitingDays, isOpenReview, queueHref } from "../../lib/admin-review";
+import { checklistItems, type Submission } from "../../lib/admin-placeholder";
+import { byLongestWait, completedChecks, decisionDate, formatWaitingDays, isOpenReview, isOwnSubmission, queueHref } from "../../lib/admin-review";
+import { can } from "../../lib/admin-roles";
 import { Placeholder } from "../Placeholder";
 import { DetailCard } from "../ui/DetailCard";
 import { DetailField } from "../ui/DetailField";
@@ -13,7 +14,13 @@ import { StatusChip } from "../ui/StatusChip";
 import { ArchiveIcon, ChatIcon, ListIcon, ShieldCheckIcon, UserIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
 
-type DialogKind = "approve" | "reject" | "take-over" | (typeof reviewDocuments)[number]["kind"];
+const confirmationCopy = {
+  "take-over": { title: "Take over this review?", submit: "Confirm takeover" },
+  approve: { title: "Approve this submission?", submit: "Confirm approval" },
+  reject: { title: "Reject this submission?", submit: "Confirm rejection" },
+  reopen: { title: "Reopen this case?", submit: "Confirm reopening" },
+};
+type DialogKind = keyof typeof confirmationCopy | (typeof reviewDocuments)[number]["kind"];
 
 export function ReviewDetail({ id }: { id: string }) {
   const { submissions } = useAdminQueue();
@@ -22,7 +29,7 @@ export function ReviewDetail({ id }: { id: string }) {
 }
 
 function ReviewScreen({ submission }: { submission: Submission }) {
-  const { submissions, updateReview, reviewSequence, setReviewSequence } = useAdminQueue();
+  const { submissions, members, user, updateReview, viewDocument, reviewSequence, setReviewSequence } = useAdminQueue();
   const query = useSearchParams().toString();
   const { id, status, assignedTo, decision } = submission;
   const [sequence] = useState(() => reviewSequence?.ids.includes(id) ? reviewSequence : {
@@ -34,9 +41,11 @@ function ReviewScreen({ submission }: { submission: Submission }) {
   const [dialogKind, setDialogKind] = useState<DialogKind | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const open = isOpenReview(submission);
-  const assignee = findAdmin(assignedTo);
-  const heldBySomeoneElse = open && assignee && assignee.id !== currentAdmin.id;
-  const canEdit = open && assignedTo === currentAdmin.id;
+  const assignee = members.find((member) => member.id === assignedTo);
+  const ownSubmission = isOwnSubmission(submission, user);
+  const heldBySomeoneElse = open && !ownSubmission && assignee && assignee.id !== user.id;
+  const canEdit = open && !ownSubmission && assignedTo === user.id;
+  const canReopen = Boolean(decision) && !open && !ownSubmission && can(user, "reopen_cases");
   const checked = completedChecks(submission);
 
   const position = sequence.ids.indexOf(id);
@@ -48,8 +57,8 @@ function ReviewScreen({ submission }: { submission: Submission }) {
   }
 
   useEffect(() => {
-    if (status === "pending" && (!assignedTo || assignedTo === currentAdmin.id)) updateReview(id, { type: "assign" });
-  }, [assignedTo, id, status, updateReview]);
+    if (!ownSubmission && status === "pending" && (!assignedTo || assignedTo === user.id)) updateReview(id, { type: "assign" });
+  }, [assignedTo, id, ownSubmission, status, updateReview, user.id]);
 
   useEffect(() => {
     if (dialogKind && !dialog.current?.open) dialog.current?.showModal();
@@ -65,14 +74,12 @@ function ReviewScreen({ submission }: { submission: Submission }) {
     if (dialogKind === "take-over" && heldBySomeoneElse) updateReview(id, { type: "take-over" });
     if (dialogKind === "approve" && canEdit && checked === checklistItems.length) updateReview(id, { type: "approve", date: new Date().toISOString() });
     if (dialogKind === "reject" && canEdit && reason.trim()) updateReview(id, { type: "reject", reason, date: new Date().toISOString() });
+    if (dialogKind === "reopen" && canReopen) updateReview(id, { type: "reopen", date: new Date().toISOString() });
     dialog.current?.close();
   }
 
   const document = reviewDocuments.find(({ kind }) => kind === dialogKind);
-  const dialogTitle = document?.label ?? (
-    dialogKind === "take-over" ? "Take over this review?"
-      : dialogKind === "reject" ? "Reject this submission?" : "Approve this submission?"
-  );
+  const confirmation = dialogKind && dialogKind !== "id" && dialogKind !== "proof" ? confirmationCopy[dialogKind] : null;
 
   return (
     <main className="admin-review-detail">
@@ -91,6 +98,8 @@ function ReviewScreen({ submission }: { submission: Submission }) {
         {submission.flags.length > 0 && <div className="admin-card-chips">{submission.flags.map((flag) => <span className="admin-chip admin-chip-flag" key={flag}>{flagLabels[flag]}</span>)}</div>}
       </header>
 
+      {open && ownSubmission && <p className="verification-banner">You cannot review your own submission.</p>}
+
       {heldBySomeoneElse && (
         <div className="verification-banner admin-review-banner">
           <span>Being reviewed by {assignee.name}</span>
@@ -108,17 +117,17 @@ function ReviewScreen({ submission }: { submission: Submission }) {
               <DetailField label="Submitted" value={formatWaitingDays(submission.waitingDays)} />
             </div>
           </DetailCard>
-          <DetailCard icon={<ArchiveIcon />} title="Documents">
+          {can(user, "view_documents") && <DetailCard icon={<ArchiveIcon />} title="Documents">
             {reviewDocuments.map(({ kind, label }) => (
               <div className="admin-document-row" key={kind}>
                 <DetailField label={label} value={kind === "id" ? idLabels[submission.idType] : proofLabels[submission.proofType]} />
                 <button className="button button-outline" type="button" onClick={() => {
-                  // TODO: Authorize document access on the server and write an audit log entry for every view.
+                  viewDocument(id, label);
                   showDialog(kind);
                 }}>View <span className="sr-only">{label}</span></button>
               </div>
             ))}
-          </DetailCard>
+          </DetailCard>}
           <DetailCard icon={<ChatIcon />} title="Notes">
             {submission.notes.length > 0 ? (
               <ul className="admin-notes">{submission.notes.map((text, index) => <li key={index}>{text}</li>)}</ul>
@@ -149,11 +158,13 @@ function ReviewScreen({ submission }: { submission: Submission }) {
               ))}
             </fieldset>
           </DetailCard>
-          <DetailCard icon={<ShieldCheckIcon />} title="Decision">
+          <DetailCard icon={<ShieldCheckIcon />} title="Decision" action={canReopen && (
+            <button className="button button-outline" type="button" onClick={() => showDialog("reopen")}>Reopen case</button>
+          )}>
             {decision ? (
               <div className="admin-detail-fields">
                 <DetailField label="Decision" value={statusLabels[status]} />
-                <DetailField label="Reviewed by" value={findAdmin(decision.reviewer)?.name} />
+                <DetailField label="Reviewed by" value={members.find(({ id }) => id === decision.reviewer)?.name} />
                 <DetailField label="Decision date" value={decisionDate(decision.date)} />
                 {decision.reason && <DetailField label="Rejection reason" value={decision.reason} />}
               </div>
@@ -171,22 +182,23 @@ function ReviewScreen({ submission }: { submission: Submission }) {
       </div>
 
       <dialog ref={dialog} className="admin-review-dialog" aria-labelledby="admin-review-dialog-title" onClose={() => setDialogKind(null)}>
-        <h2 id="admin-review-dialog-title">{dialogTitle}</h2>
+        <h2 id="admin-review-dialog-title">{document?.label ?? confirmation?.title}</h2>
         {document ? (
           <>
             <div className="admin-document-preview"><Placeholder tone="sand" ratio="16 / 10" /></div>
             <p className="admin-muted">Placeholder document preview</p>
             <form method="dialog"><button type="submit" className="button button-outline">Close</button></form>
           </>
-        ) : (
+        ) : confirmation && (
           <form className="admin-note-form" onSubmit={confirm}>
             {dialogKind === "take-over" && <p className="admin-muted">The review will be reassigned from {assignee?.name} to you.</p>}
             {dialogKind === "approve" && <p className="admin-muted">This will mark {submission.name}’s submission as approved.</p>}
+            {dialogKind === "reopen" && <p className="admin-muted">This will move {submission.name} back to review and reset the checklist.</p>}
             {dialogKind === "reject" && <label>Rejection reason<textarea required rows={4} value={reason} onChange={(event) => setReason(event.target.value)} /></label>}
             <div className="admin-decision-actions">
               <button type="button" className="button button-outline" onClick={() => dialog.current?.close()}>Cancel</button>
               <button type="submit" className="button button-dark" disabled={dialogKind === "reject" && !reason.trim()}>
-                {dialogKind === "take-over" ? "Confirm takeover" : dialogKind === "reject" ? "Confirm rejection" : "Confirm approval"}
+                {confirmation.submit}
               </button>
             </div>
           </form>

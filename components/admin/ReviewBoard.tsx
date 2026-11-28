@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { flagLabels, idLabels, proofLabels, reviewStatuses, statusLabels, type ReviewStatus } from "../../lib/admin-labels";
-import { checklistItems, currentAdmin, type Submission } from "../../lib/admin-placeholder";
-import { byLongestWait, completedChecks, findAdmin, queueHref } from "../../lib/admin-review";
+import { checklistItems, type Submission } from "../../lib/admin-placeholder";
+import { byLongestWait, completedChecks, isOwnSubmission, queueHref } from "../../lib/admin-review";
 import { Dropdown } from "../ui/Dropdown";
 import { StatusChip } from "../ui/StatusChip";
 import { BoxIcon, EyeIcon, FilterIcon, ListIcon, SearchIcon, UserIcon } from "../ui/icons";
@@ -82,7 +82,7 @@ export function ReviewBoard() {
   const query = params.toString();
   const view = params.get("view") === "list" ? "list" : "board";
   const queue = params.get("queue") ?? "all";
-  const { submissions, setReviewSequence } = useAdminQueue();
+  const { submissions, members, user, setReviewSequence } = useAdminQueue();
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(blankFilters);
   const [mine, setMine] = useState(false);
@@ -94,13 +94,13 @@ export function ReviewBoard() {
   const term = search.trim().toLowerCase();
   const phoneTerm = /^[+\d\s().-]+$/.test(term) ? term.replace(/\D/g, "") : "";
   const oldestFirst = [...submissions].sort(byLongestWait);
-  const oldestPending = oldestFirst.find((item) => item.status === "pending" && !item.assignedTo);
+  const oldestPending = oldestFirst.find((item) => item.status === "pending" && !item.assignedTo && !isOwnSubmission(item, user));
   const visible = oldestFirst.filter((item) => {
     if (Object.hasOwn(statusLabels, queue) && item.status !== queue) return false;
     if (Object.hasOwn(flagLabels, queue) && !item.flags.some((flag) => flag === queue)) return false;
     if (term && ![item.name, item.email, item.phone].some((field) => field.toLowerCase().includes(term))
       && !(phoneTerm && item.phone.replace(/\D/g, "").includes(phoneTerm))) return false;
-    if (mine && item.assignedTo !== currentAdmin.id) return false;
+    if (mine && item.assignedTo !== user.id) return false;
     if (filters.idType && item.idType !== filters.idType) return false;
     if (filters.proofType && item.proofType !== filters.proofType) return false;
     if (filters.flag === "none" ? item.flags.length > 0 : filters.flag && !item.flags.some((flag) => flag === filters.flag)) return false;
@@ -188,7 +188,7 @@ export function ReviewBoard() {
                     {options.flags && item.flags.map((flag) => <span className="admin-chip admin-chip-flag" key={flag}>{flagLabels[flag]}</span>)}
                   </th>
                   <td><StatusChip status={item.status} label={statusLabels[item.status]} /></td>
-                  <td>{findAdmin(item.assignedTo)?.name ?? "Unassigned"}</td>
+                  <td>{members.find(({ id }) => id === item.assignedTo)?.name ?? "Unassigned"}</td>
                   {options.waiting && <td>{item.waitingDays}d</td>}
                   {options.checklist && <td>{completedChecks(item)}/{checklistItems.length}</td>}
                 </tr>

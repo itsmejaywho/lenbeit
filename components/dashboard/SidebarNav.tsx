@@ -8,8 +8,9 @@ import type { DropdownItem } from "../ui/Dropdown";
 import { DashboardAccountMenu } from "./DashboardAccountMenu";
 import { NavItem, type SidebarNavItem } from "./NavItem";
 
-export function SidebarNav({ items, userStatus, label = "Landlord dashboard", homeHref = "/dashboard", badge, accountItems }: {
-  items: readonly SidebarNavItem[];
+export function SidebarNav<Permission extends string>({ items, can, userStatus, label = "Landlord dashboard", homeHref = "/dashboard", badge, accountItems }: {
+  items: readonly SidebarNavItem<Permission>[];
+  can?: (permission: Permission) => boolean;
   userStatus: DashboardUserStatus;
   label?: string;
   homeHref?: string;
@@ -17,8 +18,9 @@ export function SidebarNav({ items, userStatus, label = "Landlord dashboard", ho
   accountItems?: readonly DropdownItem[];
 }) {
   const pathname = usePathname();
-  const mainItems = items.filter((item) => item.group !== "bottom");
-  const bottomItems = items.filter((item) => item.group === "bottom");
+  const visible = items.filter(({ permission, lockWhenDenied }) => permission === undefined || lockWhenDenied || can?.(permission));
+  const mainItems = visible.filter((item) => item.group !== "bottom");
+  const bottomItems = visible.filter((item) => item.group === "bottom");
 
   return (
     <>
@@ -29,18 +31,18 @@ export function SidebarNav({ items, userStatus, label = "Landlord dashboard", ho
         {badge && <span className="dashboard-sidebar-badge">{badge}</span>}
         <nav className="dashboard-nav" aria-label={label}>
           <div className="dashboard-nav-group">
-            {mainItems.map((item) => <NavItem key={item.id} item={item} currentPath={pathname} userStatus={userStatus} mode="desktop" />)}
+            {mainItems.map((item) => <NavItem key={item.id} item={item} can={can} currentPath={pathname} userStatus={userStatus} mode="desktop" />)}
           </div>
           <div className="dashboard-nav-bottom">
             <div className="dashboard-nav-group">
-              {bottomItems.map((item) => <NavItem key={item.id} item={item} currentPath={pathname} userStatus={userStatus} mode="desktop" />)}
+              {bottomItems.map((item) => <NavItem key={item.id} item={item} can={can} currentPath={pathname} userStatus={userStatus} mode="desktop" />)}
             </div>
             <DashboardAccountMenu userStatus={userStatus} location="sidebar" palette={Boolean(badge)} items={accountItems} />
           </div>
         </nav>
       </aside>
-      <nav className="dashboard-mobile-nav" aria-label={label} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map((item) => <NavItem key={item.id} item={item} currentPath={pathname} userStatus={userStatus} mode="mobile" />)}
+      <nav className="dashboard-mobile-nav" aria-label={label} style={{ gridTemplateColumns: `repeat(${visible.length}, minmax(0, 1fr))` }}>
+        {visible.map((item) => <NavItem key={item.id} item={item} can={can} currentPath={pathname} userStatus={userStatus} mode="mobile" />)}
       </nav>
     </>
   );
