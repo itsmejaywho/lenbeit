@@ -195,7 +195,7 @@ export function ClockIcon(props: IconProps) {
   return <IconFrame {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></IconFrame>;
 }
 
-export type DashboardNavIconName = "home" | "shield-check" | "tag" | "chat" | "people" | "help" | "settings";
+export type DashboardNavIconName = "home" | "shield-check" | "tag" | "chat" | "people" | "help" | "settings" | "list" | "archive";
 
 export function DashboardNavIcon({ name, ...props }: IconProps & { name: DashboardNavIconName }) {
   switch (name) {
@@ -206,5 +206,7 @@ export function DashboardNavIcon({ name, ...props }: IconProps & { name: Dashboa
     case "people": return <PeopleIcon {...props} />;
     case "help": return <HelpIcon {...props} />;
     case "settings": return <SettingsIcon {...props} />;
+    case "list": return <ListIcon {...props} />;
+    case "archive": return <ArchiveIcon {...props} />;
   }
 }

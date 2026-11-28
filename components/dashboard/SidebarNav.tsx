@@ -2,24 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { DashboardNavItem } from "../../lib/dashboard-nav";
 import type { DashboardUserStatus } from "../../lib/mock-user";
 import { landingPageContent } from "../../lib/placeholder-data";
 import { DashboardAccountMenu } from "./DashboardAccountMenu";
-import { NavItem } from "./NavItem";
+import { NavItem, type SidebarNavItem } from "./NavItem";
 
-export function SidebarNav({ items, userStatus }: { items: readonly DashboardNavItem[]; userStatus: DashboardUserStatus }) {
+export function SidebarNav({ items, userStatus, label = "Landlord dashboard", homeHref = "/dashboard", badge }: {
+  items: readonly SidebarNavItem[];
+  userStatus: DashboardUserStatus;
+  label?: string;
+  homeHref?: string;
+  badge?: string;
+}) {
   const pathname = usePathname();
   const mainItems = items.filter((item) => item.group !== "bottom");
   const bottomItems = items.filter((item) => item.group === "bottom");
 
   return (
     <>
-      <aside className="dashboard-sidebar" aria-label="Dashboard sidebar">
-        <Link className="dashboard-sidebar-logo" href="/dashboard" aria-label={`${landingPageContent.brand} dashboard`}>
+      <aside className="dashboard-sidebar" aria-label={label}>
+        <Link className="dashboard-sidebar-logo" href={homeHref} aria-label={`${landingPageContent.brand} ${badge ?? "dashboard"}`}>
           <span className="brand-mark" aria-hidden="true">{landingPageContent.brand.charAt(0)}</span>
         </Link>
-        <nav className="dashboard-nav" aria-label="Landlord dashboard">
+        {badge && <span className="dashboard-sidebar-badge">{badge}</span>}
+        <nav className="dashboard-nav" aria-label={label}>
           <div className="dashboard-nav-group">
             {mainItems.map((item) => <NavItem key={item.id} item={item} currentPath={pathname} userStatus={userStatus} mode="desktop" />)}
           </div>
@@ -31,7 +37,7 @@ export function SidebarNav({ items, userStatus }: { items: readonly DashboardNav
           </div>
         </nav>
       </aside>
-      <nav className="dashboard-mobile-nav" aria-label="Landlord dashboard" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      <nav className="dashboard-mobile-nav" aria-label={label} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => <NavItem key={item.id} item={item} currentPath={pathname} userStatus={userStatus} mode="mobile" />)}
       </nav>
     </>

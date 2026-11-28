@@ -6,14 +6,17 @@ import type { DashboardNavItem } from "../../lib/dashboard-nav";
 import type { DashboardUserStatus } from "../../lib/mock-user";
 import { DashboardNavIcon, LockIcon } from "../ui/icons";
 
+export type SidebarNavItem = DashboardNavItem & { exact?: boolean };
+
 type NavItemProps = {
-  item: DashboardNavItem;
+  item: SidebarNavItem;
   currentPath: string;
   userStatus: DashboardUserStatus;
   mode: "desktop" | "mobile";
 };
 
-function isActive(item: DashboardNavItem, path: string) {
+export function isNavItemActive(item: SidebarNavItem, path: string) {
+  if (item.exact) return path === item.href;
   return item.href === "/dashboard"
     ? path === "/dashboard" || path.startsWith("/dashboard/rooms/")
     : path === item.href || path.startsWith(`${item.href}/`);
@@ -27,11 +30,10 @@ function lockMessage(item: DashboardNavItem, userStatus: DashboardUserStatus) {
 
 export function NavItem({ item, currentPath, userStatus, mode }: NavItemProps) {
   const [showTooltip, setShowTooltip] = useState(false);
-  const active = isActive(item, currentPath);
+  const active = isNavItemActive(item, currentPath);
   const message = lockMessage(item, userStatus);
   const locked = Boolean(message);
-  const labelId = `dashboard-nav-label-${item.id}`;
-  const tooltipId = `dashboard-nav-tip-${item.id}`;
+  const tooltipId = `dashboard-nav-tip-${mode}-${item.id}`;
   const classes = [
     "dashboard-nav-item",
     `dashboard-nav-item-${mode}`,
@@ -43,7 +45,7 @@ export function NavItem({ item, currentPath, userStatus, mode }: NavItemProps) {
     className: classes,
     "aria-label": item.label,
     "aria-current": active ? "page" as const : undefined,
-    "aria-describedby": locked && showTooltip ? tooltipId : undefined,
+    "aria-describedby": (locked || item.comingSoon) && showTooltip ? tooltipId : undefined,
     onMouseEnter: () => setShowTooltip(true),
     onMouseLeave: () => setShowTooltip(false),
     onFocus: () => setShowTooltip(true),
@@ -63,14 +65,14 @@ export function NavItem({ item, currentPath, userStatus, mode }: NavItemProps) {
         <button type="button" {...commonProps}>
           <span className="dashboard-nav-icon"><DashboardNavIcon name={item.icon} /></span>
           {mode === "mobile" && <span className="dashboard-nav-mobile-label">{item.label}</span>}
-          <span className="dashboard-nav-text" id={labelId}>{item.label}</span>
+          <span className="dashboard-nav-text">{item.label}</span>
           <LockIcon className="dashboard-nav-lock" />
         </button>
       ) : (
         <Link href={item.href} {...commonProps}>
           <span className="dashboard-nav-icon"><DashboardNavIcon name={item.icon} /></span>
           {mode === "mobile" && <span className="dashboard-nav-mobile-label">{item.label}</span>}
-          <span className="dashboard-nav-text" id={labelId}>{item.label}</span>
+          <span className="dashboard-nav-text">{item.label}</span>
         </Link>
       )}
       <span className="dashboard-nav-tooltip" id={tooltipId} role="tooltip">

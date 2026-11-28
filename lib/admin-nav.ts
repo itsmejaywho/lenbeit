@@ -1,7 +1,10 @@
-import type { DashboardNavItem } from "./dashboard-nav";
+import type { SidebarNavItem } from "../components/dashboard/NavItem";
 
-// Example of reusing the generic dashboard navigation with a smaller admin menu.
-export const adminNavItems = [
-  { id: "overview", label: "Overview", href: "/admin", icon: "home", group: "main", requires: null },
-  { id: "users", label: "Users", href: "/admin/users", icon: "people", group: "main", requires: null },
-] satisfies readonly DashboardNavItem[];
+export const adminNavItems: readonly SidebarNavItem[] = [
+  { id: "overview", label: "Overview", href: "/admin", icon: "home", exact: true },
+  { id: "landlords", label: "Landlords", href: "/admin/landlords", icon: "people" },
+  { id: "listings", label: "Listings review", href: "/admin/listings", icon: "tag", comingSoon: true },
+  { id: "reports", label: "Reports", href: "/admin/reports", icon: "list", comingSoon: true },
+  { id: "audit", label: "Audit log", href: "/admin/audit", icon: "archive", comingSoon: true },
+  { id: "settings", label: "Settings", href: "/admin/settings", icon: "settings", group: "bottom" },
+];

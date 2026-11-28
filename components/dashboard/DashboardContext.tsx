@@ -6,6 +6,7 @@ import { dashboardRooms, type DashboardRoom } from "../../lib/dashboard-placehol
 import { dashboardNavItems } from "../../lib/dashboard-nav";
 import { Dropdown } from "../ui/Dropdown";
 import { SidebarNav } from "./SidebarNav";
+import { DemoRoleSwitcher } from "./DemoRoleSwitcher";
 
 type DashboardContextValue = {
   userStatus: DashboardUserStatus;
@@ -75,6 +76,7 @@ export function DashboardFrame({ children }: { children: ReactNode }) {
         <Suspense fallback={null}><SidebarNav items={dashboardNavItems} userStatus={userStatus} /></Suspense>
         <div className="dashboard-main-column">{children}</div>
       </div>
+      <DemoRoleSwitcher role="landlord" />
     </div>
   );
 }

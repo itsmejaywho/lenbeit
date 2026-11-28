@@ -1557,6 +1557,11 @@ html:has(.room-form-dialog:modal) { overflow: hidden; }
 .dashboard-status-switcher { position: fixed; z-index: 9; bottom: 16px; left: 16px; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: white; box-shadow: var(--shadow-soft); }
 .dashboard-status-switcher > span { color: var(--muted); font-size: 10px; font-weight: 600; }
 .dashboard-status-switcher .shared-dropdown-trigger { min-height: 34px; padding: 0 8px; font-size: 11px; }
+.demo-role-switcher { display: flex; align-items: center; gap: 4px; color: var(--pending-text); font-size: 11px; font-weight: 600; }
+.demo-role-switcher .shared-dropdown-trigger { min-height: 36px; padding-inline: 6px; font-size: 12px; }
+.demo-role-switcher-landlord { position: fixed; z-index: 10; right: 16px; bottom: 16px; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+@media (min-width: 768px) and (max-width: 1023px) { .demo-role-switcher-landlord { bottom: 72px; } }
+@media (max-width: 767px) { .demo-role-switcher-landlord { right: 8px; bottom: 76px; } }
 
 @media (min-width: 1280px) {
   .dashboard-filter-panel::-webkit-scrollbar, .dashboard-room-grid::-webkit-scrollbar, .dashboard-detail-content::-webkit-scrollbar { width: 5px; }

@@ -1,0 +1,11 @@
+import Link from "next/link";
+import { adminQueuePath } from "../../lib/admin-labels";
+
+export default function AdminOverview() {
+  return (
+    <main className="admin-placeholder-page">
+      <h1>Overview</h1>
+      <Link href={adminQueuePath} className="button button-dark">Open landlord verification</Link>
+    </main>
+  );
+}
