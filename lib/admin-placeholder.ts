@@ -18,16 +18,32 @@ export type TeamMember = {
 };
 
 export const mockAdmins: TeamMember[] = [
-  { id: "admin-1", name: "Mara Santos", initials: "MS", email: "mara.santos@example.com", role: "admin", status: "active", online: true, lastActiveAt: "2026-11-26", reviewsDone: 12, activity: [{ description: "Approved Sofia Ramos", date: "2026-11-24" }] },
-  { id: "admin-2", name: "Eli Navarro", initials: "EN", email: "eli.navarro@example.com", role: "reviewer", status: "active", online: true, lastActiveAt: "2026-11-27", reviewsDone: 8, activity: [{ description: "Rejected Daniel Lim", date: "2026-11-22" }] },
-  { id: "admin-3", name: "Nina Flores", initials: "NF", email: "nina.flores@example.com", role: "admin", status: "active", online: false, lastActiveAt: "2026-11-25", reviewsDone: 10, activity: [{ description: "Approved Gabriel Cruz", date: "2026-11-23" }] },
+  { id: "admin-1", name: "Mara Santos", initials: "MS", email: "mara.santos@example.com", role: "admin", status: "active", online: true, lastActiveAt: "2026-11-26", reviewsDone: 12, activity: [] },
+  { id: "admin-2", name: "Eli Navarro", initials: "EN", email: "eli.navarro@example.com", role: "reviewer", status: "active", online: true, lastActiveAt: "2026-11-27", reviewsDone: 8, activity: [] },
+  { id: "admin-3", name: "Nina Flores", initials: "NF", email: "nina.flores@example.com", role: "admin", status: "active", online: false, lastActiveAt: "2026-11-25", reviewsDone: 10, activity: [] },
   { id: "admin-4", name: "Rafi Dela Cruz", initials: "RC", email: "rafi.cruz@example.com", role: "reviewer", status: "invited", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], invite: { sentAt: "2026-11-27", note: "" } },
-  { id: "admin-5", name: "Tess Ong", initials: "TO", email: "tess.ong@example.com", role: "reviewer", status: "deactivated", online: false, lastActiveAt: "2026-11-20", reviewsDone: 4, activity: [{ description: "Viewed verification documents for Ana Castillo", date: "2026-11-20" }] },
+  { id: "admin-5", name: "Tess Ong", initials: "TO", email: "tess.ong@example.com", role: "reviewer", status: "deactivated", online: false, lastActiveAt: "2026-11-20", reviewsDone: 4, activity: [] },
 ];
 
 export const demoStaff = { admin: mockAdmins[0], reviewer: mockAdmins[1] } satisfies Record<StaffRole, TeamMember>;
 export type ChecklistItem = keyof typeof checklistLabels;
 export const checklistItems = Object.keys(checklistLabels) as ChecklistItem[];
+
+export const auditDocumentMetadata = {
+  id: { fileName: "government-id.pdf", fileSize: "248 KB" },
+  proof: { fileName: "property-proof.pdf", fileSize: "360 KB" },
+} as const;
+
+export const auditRejectionReasons: Readonly<Record<string, string>> = {
+  "submission-7": "Incomplete authorization",
+  "submission-8": "Expired ID",
+  "submission-9": "Unsigned authorization",
+};
+
+export const auditNoteExamples: Readonly<Record<string, string>> = {
+  "submission-6": "The applicant supplied a clear copy of the tax receipt. The name on the application matches the name on the receipt. The address also matches the property listing, and the applicant confirmed the contact information during the follow-up. No further documents were requested before approval.",
+  "submission-7": "The replacement authorization letter includes the missing signature.",
+};
 
 export type Submission = {
   id: string;

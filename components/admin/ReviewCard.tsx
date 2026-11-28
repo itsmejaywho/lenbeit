@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { flagLabels, idLabels, proofLabels, reviewDocuments, statusLabels } from "../../lib/admin-labels";
 import { checklistItems, type Submission } from "../../lib/admin-placeholder";
-import { completedChecks, decisionDate, formatWaitingDays, isOwnSubmission, queueHref } from "../../lib/admin-review";
+import { completedChecks, formatWaitingDays, isOwnSubmission, queueHref } from "../../lib/admin-review";
 import { Dropdown, type DropdownItem } from "../ui/Dropdown";
 import { ArchiveIcon, ChatIcon, ClockIcon, MoreIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
+import { ReviewDecisionSummary } from "./ReviewDecisionSummary";
 
 export type ReviewCardOptions = { flags: boolean; waiting: boolean; checklist: boolean };
 
@@ -64,7 +65,7 @@ export function ReviewCard({ submission, query, options, notify }: {
             <progress aria-label="Checklist progress" value={checked} max={checklistItems.length} />
           </div>
         )}
-        {submission.decision && <p className="admin-card-decision">{decisionDate(submission.decision.date)} · {members.find(({ id }) => id === submission.decision?.reviewer)?.name}</p>}
+        {submission.decision && <ReviewDecisionSummary submission={submission} compact />}
         <div className="admin-card-footer">
           <span className={`admin-initial${assignee ? "" : " admin-initial-empty"}`} title={assignee?.name ?? "Unassigned"}>
             <span className="sr-only">{assignee?.name ?? "Unassigned"}</span><span aria-hidden="true">{assignee?.initials}</span>

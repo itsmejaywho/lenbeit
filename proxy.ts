@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { adminAuditPath } from "./lib/admin-labels";
 import { adminNavItems } from "./lib/admin-nav";
 import { can } from "./lib/admin-roles";
 import { demoRoleCookie, readDemoRole } from "./lib/demo-role";
@@ -16,10 +17,13 @@ export function proxy(request: NextRequest) {
   } catch {
     // Leave malformed paths to Next.js while checking any recognizable prefix below.
   }
-  const restricted = adminNavItems.find(({ href, permission }) => permission && (pathname === href || pathname.startsWith(`${href}/`)));
+  const isOldAuditPath = pathname === "/admin/audit";
+  const route = isOldAuditPath ? adminAuditPath : pathname;
+  const restricted = adminNavItems.find(({ href, permission }) => permission && (route === href || route.startsWith(`${href}/`)));
   if (restricted?.permission && !can({ role }, restricted.permission)) {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
+  if (isOldAuditPath) return NextResponse.redirect(new URL(`${adminAuditPath}${request.nextUrl.search}`, request.url));
   return NextResponse.next();
 }
 

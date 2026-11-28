@@ -31,11 +31,10 @@ export function teamActionBlock(members: readonly TeamMember[], actor: TeamMembe
   return action === "deactivate" ? "You cannot deactivate yourself." : "You cannot remove yourself.";
 }
 
-export function recordStaffActivity(member: TeamMember, event: StaffActivity, completedReview = false): TeamMember {
+function recordStaffActivity(member: TeamMember, event: StaffActivity): TeamMember {
   return {
     ...member,
     lastActiveAt: event.date,
-    reviewsDone: member.reviewsDone + Number(completedReview),
     activity: [event, ...member.activity],
   };
 }

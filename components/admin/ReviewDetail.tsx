@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { decisionActorName } from "../../lib/admin-audit";
 import { checklistLabels, flagLabels, idLabels, proofLabels, reviewDocuments, statusLabels } from "../../lib/admin-labels";
 import { checklistItems, type Submission } from "../../lib/admin-placeholder";
 import { byLongestWait, completedChecks, decisionDate, formatWaitingDays, isOpenReview, isOwnSubmission, queueHref } from "../../lib/admin-review";
@@ -13,6 +14,8 @@ import { DetailField } from "../ui/DetailField";
 import { StatusChip } from "../ui/StatusChip";
 import { ArchiveIcon, ChatIcon, ListIcon, ShieldCheckIcon, UserIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
+import { ReviewDecisionSummary } from "./ReviewDecisionSummary";
+import { ReviewHistory } from "./ReviewHistory";
 
 const confirmationCopy = {
   "take-over": { title: "Take over this review?", submit: "Confirm takeover" },
@@ -29,7 +32,7 @@ export function ReviewDetail({ id }: { id: string }) {
 }
 
 function ReviewScreen({ submission }: { submission: Submission }) {
-  const { submissions, members, user, updateReview, viewDocument, reviewSequence, setReviewSequence } = useAdminQueue();
+  const { submissions, members, auditEntries, user, updateReview, viewDocument, reviewSequence, setReviewSequence } = useAdminQueue();
   const query = useSearchParams().toString();
   const { id, status, assignedTo, decision } = submission;
   const [sequence] = useState(() => reviewSequence?.ids.includes(id) ? reviewSequence : {
@@ -95,6 +98,7 @@ function ReviewScreen({ submission }: { submission: Submission }) {
           <h1>{submission.name}</h1>
           <StatusChip status={status} label={statusLabels[status]} />
         </div>
+        {decision && <ReviewDecisionSummary submission={submission} />}
         {submission.flags.length > 0 && <div className="admin-card-chips">{submission.flags.map((flag) => <span className="admin-chip admin-chip-flag" key={flag}>{flagLabels[flag]}</span>)}</div>}
       </header>
 
@@ -122,7 +126,7 @@ function ReviewScreen({ submission }: { submission: Submission }) {
               <div className="admin-document-row" key={kind}>
                 <DetailField label={label} value={kind === "id" ? idLabels[submission.idType] : proofLabels[submission.proofType]} />
                 <button className="button button-outline" type="button" onClick={() => {
-                  viewDocument(id, label);
+                  viewDocument(id, kind);
                   showDialog(kind);
                 }}>View <span className="sr-only">{label}</span></button>
               </div>
@@ -164,7 +168,7 @@ function ReviewScreen({ submission }: { submission: Submission }) {
             {decision ? (
               <div className="admin-detail-fields">
                 <DetailField label="Decision" value={statusLabels[status]} />
-                <DetailField label="Reviewed by" value={members.find(({ id }) => id === decision.reviewer)?.name} />
+                <DetailField label="Reviewed by" value={decisionActorName(submission, auditEntries, members)} />
                 <DetailField label="Decision date" value={decisionDate(decision.date)} />
                 {decision.reason && <DetailField label="Rejection reason" value={decision.reason} />}
               </div>
@@ -178,6 +182,7 @@ function ReviewScreen({ submission }: { submission: Submission }) {
               </>
             )}
           </DetailCard>
+          {can(user, "review_landlords") && <ReviewHistory submissionId={id} />}
         </div>
       </div>
 

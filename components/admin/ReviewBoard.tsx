@@ -12,6 +12,7 @@ import { StatusChip } from "../ui/StatusChip";
 import { BoxIcon, EyeIcon, FilterIcon, ListIcon, SearchIcon, UserIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
 import { ReviewCard, type ReviewCardOptions } from "./ReviewCard";
+import { ReviewDecisionSummary } from "./ReviewDecisionSummary";
 
 const blankFilters = { idType: "", proofType: "", flag: "", waiting: "" };
 const showOptions = { flags: "Flags", waiting: "Waiting time", checklist: "Checklist progress" } as const;
@@ -180,17 +181,17 @@ export function ReviewBoard() {
         <div className="admin-list-scroll">
           <table className="admin-review-table">
             <caption className="sr-only">Landlord verification submissions</caption>
-            <thead><tr><th scope="col">Landlord</th><th scope="col">Status</th><th scope="col">Assignee</th>{options.waiting && <th scope="col">Waiting</th>}{options.checklist && <th scope="col">Checklist</th>}</tr></thead>
+            <thead><tr><th scope="col">Landlord</th><th scope="col">Status</th><th scope="col">Assignee</th>{options.waiting && <th scope="col" className="admin-table-number">Waiting</th>}{options.checklist && <th scope="col" className="admin-table-number">Checklist</th>}</tr></thead>
             <tbody>
               {visible.map((item) => (
                 <tr key={item.id}>
                   <th scope="row"><Link href={queueHref(query, item.id)}>{item.name}</Link>
                     {options.flags && item.flags.map((flag) => <span className="admin-chip admin-chip-flag" key={flag}>{flagLabels[flag]}</span>)}
                   </th>
-                  <td><StatusChip status={item.status} label={statusLabels[item.status]} /></td>
+                  <td><StatusChip status={item.status} label={statusLabels[item.status]} />{item.decision && <ReviewDecisionSummary submission={item} compact />}</td>
                   <td>{members.find(({ id }) => id === item.assignedTo)?.name ?? "Unassigned"}</td>
-                  {options.waiting && <td>{item.waitingDays}d</td>}
-                  {options.checklist && <td>{completedChecks(item)}/{checklistItems.length}</td>}
+                  {options.waiting && <td className="admin-table-number">{item.waitingDays}d</td>}
+                  {options.checklist && <td className="admin-table-number">{completedChecks(item)}/{checklistItems.length}</td>}
                 </tr>
               ))}
               {visible.length === 0 && <tr><td colSpan={3 + Number(options.waiting) + Number(options.checklist)}>No submissions match.</td></tr>}

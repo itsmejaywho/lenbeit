@@ -1,26 +1,30 @@
 "use client";
 
 import { createContext, useCallback, useContext, useReducer, useState, type ReactNode } from "react";
+import { auditDocumentDetails, initialAuditEntries, logAction, type AuditAction, type AuditEntry, type DocumentKind } from "../../lib/admin-audit";
 import type { ReviewStatus } from "../../lib/admin-labels";
 import { adminSubmissions, demoStaff, mockAdmins, type Submission, type TeamMember } from "../../lib/admin-placeholder";
 import { applyReviewAction, type ReviewAction } from "../../lib/admin-review";
 import { can, type StaffRole } from "../../lib/admin-roles";
-import { applyTeamAction, recordStaffActivity, type TeamAction } from "../../lib/admin-team";
+import { applyTeamAction, type TeamAction } from "../../lib/admin-team";
 
 type ReviewSequence = { status: ReviewStatus; ids: string[] };
-type Workspace = { submissions: Submission[]; members: TeamMember[] };
+type Workspace = { submissions: Submission[]; members: TeamMember[]; auditEntries: readonly AuditEntry[] };
 type WorkspaceAction = { actorId: string } & (
-  | { type: "review"; id: string; action: ReviewAction }
+  | { type: "review"; id: string; action: ReviewAction; date: string }
   | { type: "team"; action: TeamAction }
-  | { type: "document-view"; id: string; label: string; date: string }
+  | { type: "document-view"; id: string; documentKind: DocumentKind; date: string }
 );
 
-const AdminQueueContext = createContext<{
-  submissions: Submission[];
-  members: TeamMember[];
+const reviewAuditActions: Partial<Record<ReviewAction["type"], AuditAction>> = {
+  assign: "claimed", unassign: "unassigned", "take-over": "took_over", note: "note_added",
+  approve: "approved", reject: "rejected", reopen: "reopened",
+};
+
+const AdminQueueContext = createContext<Workspace & {
   user: TeamMember;
   updateTeam: (action: TeamAction) => void;
-  viewDocument: (id: string, label: string) => void;
+  viewDocument: (id: string, kind: DocumentKind) => void;
   updateReview: (id: string, action: ReviewAction) => void;
   reviewSequence: ReviewSequence | null;
   setReviewSequence: (sequence: ReviewSequence | null) => void;
@@ -35,33 +39,47 @@ function updateWorkspace(state: Workspace, event: WorkspaceAction): Workspace {
 
   const submission = state.submissions.find(({ id }) => id === event.id);
   if (!submission) return state;
+  // TODO: Authorize document access on the server and audit every document view.
+  if (event.type === "document-view" && !can(actor, "view_documents")) return state;
+  const revised = event.type === "review" ? applyReviewAction(submission, event.action, actor) : submission;
+  if (event.type === "review" && revised === submission) return state;
+  const submissions = revised === submission ? state.submissions : state.submissions.map((item) => item === submission ? revised : item);
+  const action = event.type === "document-view" ? "viewed_document" : reviewAuditActions[event.action.type];
+  if (!action) return { ...state, submissions };
+
+  const decided = action === "approved" || action === "rejected";
+  let details: AuditEntry["details"] = {};
   if (event.type === "document-view") {
-    if (!can(actor, "view_documents")) return state;
-    // TODO: Authorize document access on the server and audit every document view.
-    const entry = { description: `Viewed ${event.label.toLowerCase()} for ${submission.name}`, date: event.date };
-    return { ...state, members: state.members.map((member) => member === actor ? recordStaffActivity(member, entry) : member) };
+    details = auditDocumentDetails(event.documentKind);
+  } else if (decided) {
+    details = { reason: revised.decision?.reason, checklist: { ...revised.checklist } };
+  } else if (event.action.type === "note") {
+    // TODO: Keep note text restricted to authorized staff and exclude sensitive identifiers and document contents.
+    details = { note: event.action.text.trim() };
+  } else if (action === "claimed" || action === "unassigned" || action === "took_over") {
+    details = { previousAssignee: state.members.find(({ id }) => id === submission.assignedTo)?.name ?? null };
   }
 
-  const revised = applyReviewAction(submission, event.action, actor);
-  if (revised === submission) return state;
-  const submissions = state.submissions.map((item) => item === submission ? revised : item);
-  const { action } = event;
-  // TODO: Write an audit log entry on the server for assign, unassign, take over, reopen, approve, and reject.
-  if (action.type === "approve" || action.type === "reject" || action.type === "reopen") {
-    const verb = action.type === "approve" ? "Approved" : action.type === "reject" ? "Rejected" : "Reopened";
-    const entry = { description: `${verb} ${submission.name}`, date: action.date };
-    return { submissions, members: state.members.map((member) => member === actor ? recordStaffActivity(member, entry, action.type !== "reopen") : member) };
-  }
-  return { ...state, submissions };
+  return {
+    submissions,
+    members: state.members.map((member) => member === actor
+      ? { ...member, lastActiveAt: event.date, reviewsDone: member.reviewsDone + Number(decided) } : member),
+    auditEntries: logAction({
+      id: `audit-${state.auditEntries.length + 1}`, createdAt: event.date,
+      actorId: actor.id, actorName: actor.name, actorRole: actor.role, action,
+      targetType: "landlord", targetId: submission.id, targetName: submission.name,
+      statusBefore: submission.status, statusAfter: revised.status, details, ip: "192.0.2.20",
+    }, state.auditEntries),
+  };
 }
 
 export function AdminQueueProvider({ children, role }: { children: ReactNode; role: StaffRole }) {
-  const [workspace, dispatch] = useReducer(updateWorkspace, { submissions: adminSubmissions, members: mockAdmins });
+  const [workspace, dispatch] = useReducer(updateWorkspace, { submissions: adminSubmissions, members: mockAdmins, auditEntries: initialAuditEntries });
   const actorId = demoStaff[role].id;
   const user = workspace.members.find(({ id }) => id === actorId) ?? demoStaff[role];
   const [reviewSequence, setReviewSequence] = useState<ReviewSequence | null>(null);
   const updateReview = useCallback((id: string, action: ReviewAction) => {
-    dispatch({ type: "review", actorId, id, action });
+    dispatch({ type: "review", actorId, id, action, date: "date" in action ? action.date : new Date().toISOString() });
   }, [actorId]);
   return (
     <AdminQueueContext.Provider value={{
@@ -71,7 +89,7 @@ export function AdminQueueProvider({ children, role }: { children: ReactNode; ro
       reviewSequence,
       setReviewSequence,
       updateTeam: (action) => dispatch({ type: "team", actorId, action }),
-      viewDocument: (id, label) => dispatch({ type: "document-view", actorId, id, label, date: new Date().toISOString() }),
+      viewDocument: (id, documentKind) => dispatch({ type: "document-view", actorId, id, documentKind, date: new Date().toISOString() }),
     }}>
       {children}
     </AdminQueueContext.Provider>

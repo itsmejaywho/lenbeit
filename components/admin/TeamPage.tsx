@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { adminTeamPath, memberStatusLabels, permissionLabels, roleLabels, staffRoleOptions } from "../../lib/admin-labels";
+import { adminAuditPath, adminTeamPath, memberStatusLabels, permissionLabels, roleLabels, staffRoleOptions } from "../../lib/admin-labels";
 import type { TeamMember } from "../../lib/admin-placeholder";
 import { decisionDate } from "../../lib/admin-review";
 import { can, permissions, staffRoles, type StaffRole } from "../../lib/admin-roles";
@@ -12,7 +13,7 @@ import { Dropdown, type DropdownItem } from "../ui/Dropdown";
 import { StatusChip } from "../ui/StatusChip";
 import { CheckIcon, ClockIcon, MoreIcon, PeopleIcon, ShieldCheckIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
-import { StaffActivity } from "./StaffActivity";
+import { StaffActivity, staffActivityEntries } from "./StaffActivity";
 import { TeamInvite } from "./TeamInvite";
 
 type Confirmation = { member: TeamMember } & (
@@ -65,14 +66,16 @@ function TeamMemberRow({ member, onAction, onConfirm }: {
       </td>
       <td role="cell"><span className="team-cell-label" aria-hidden="true">Status</span><StatusChip status={member.status} label={memberStatusLabels[member.status]} /></td>
       <td role="cell"><span className="team-cell-label" aria-hidden="true">Last active</span>{member.lastActiveAt ? <time dateTime={member.lastActiveAt}>{decisionDate(member.lastActiveAt)}</time> : "Never"}</td>
-      <td role="cell"><span className="team-cell-label" aria-hidden="true">Reviews done</span>{member.reviewsDone}</td>
+      <td role="cell" className="admin-table-number"><span className="team-cell-label" aria-hidden="true">Reviews done</span>
+        <Link className="admin-text-link" href={`${adminAuditPath}?${new URLSearchParams({ person: member.id })}`} aria-label={`${member.reviewsDone} reviews done, audit log for ${member.name}`}>{member.reviewsDone}</Link>
+      </td>
       <td className="team-action-cell" role="cell"><Dropdown id={menuId} items={items} trigger={<MoreIcon />} variant="icon" placement="bottom-end" aria-label={`Actions for ${member.name}`} palette /></td>
     </tr>
   );
 }
 
 export function TeamPage() {
-  const { members, user, updateTeam } = useAdminQueue();
+  const { members, user, auditEntries, updateTeam } = useAdminQueue();
   const router = useRouter();
   const inviteRequested = useSearchParams().get("invite") === "1";
   const [openedModal, setModal] = useState<"invite" | Confirmation | null>(null);
@@ -141,7 +144,7 @@ export function TeamPage() {
               <th scope="col" role="columnheader">Role</th>
               <th scope="col" role="columnheader">Status</th>
               <th scope="col" role="columnheader">Last active</th>
-              <th scope="col" role="columnheader">Reviews done</th>
+              <th scope="col" role="columnheader" className="admin-table-number">Reviews done</th>
               <th scope="col" role="columnheader"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -167,7 +170,7 @@ export function TeamPage() {
             <Dropdown id="team-activity-member" palette value={activityMember.id} aria-label={`Activity member, ${activityMember.name}`} onChange={setActivityMemberId}
               items={members.map(({ id, name, removed }) => ({ id, label: removed ? `${name} (removed)` : name }))} />
           </div>
-          <StaffActivity entries={activityMember.activity} />
+          <StaffActivity entries={staffActivityEntries(auditEntries, activityMember.id, activityMember.activity)} />
         </DetailCard>
       </div>
 

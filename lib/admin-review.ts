@@ -64,8 +64,8 @@ export function formatWaitingDays(days: number) {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
-export function decisionDate(date: string) {
-  return new Intl.DateTimeFormat("en-SG", { timeZone: "Asia/Singapore", day: "numeric", month: "short", year: "numeric" }).format(new Date(date));
+export function decisionDate(date: string, compact = false) {
+  return new Intl.DateTimeFormat("en-SG", { timeZone: "Asia/Singapore", day: "numeric", month: "short", year: compact ? undefined : "numeric" }).format(new Date(date));
 }
 
 export function queueHref(query: string, submissionId?: string) {
