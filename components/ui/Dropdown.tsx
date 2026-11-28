@@ -42,7 +42,9 @@ export type DropdownItem = {
 };
 
 type DropdownProps = {
-  items: readonly DropdownItem[];
+  items?: readonly DropdownItem[];
+  panel?: ReactNode;
+  palette?: boolean;
   variant?: "boxed" | "inline" | "icon";
   placement?: "bottom-start" | "bottom-end" | "right-end";
   id?: string;
@@ -76,8 +78,25 @@ const themeVariables = {
   "--dd-item-radius": DROPDOWN_THEME.radius.item,
 } as CSSProperties;
 
+const paletteVariables = {
+  ...themeVariables,
+  "--dd-trigger": "var(--surface)",
+  "--dd-menu": "var(--surface)",
+  "--dd-text": "var(--text)",
+  "--dd-border": "var(--input-border)",
+  "--dd-hover": "var(--pending-bg)",
+  "--dd-divider": "var(--border)",
+  "--dd-danger": "var(--danger)",
+  "--dd-muted": "var(--pending-text)",
+  "--dd-focus": "var(--text)",
+} as CSSProperties;
+
+const emptyItems: readonly DropdownItem[] = [];
+
 export function Dropdown({
-  items,
+  items = emptyItems,
+  panel,
+  palette = false,
   variant = "boxed",
   placement,
   id,
@@ -94,6 +113,9 @@ export function Dropdown({
   onBlur,
 }: DropdownProps) {
   const selectStyle = onChange !== undefined;
+  const panelStyle = panel != null;
+  const popupRole = panelStyle ? "dialog" : selectStyle ? "listbox" : "menu";
+  const variables = palette ? paletteVariables : themeVariables;
   const generatedId = useId();
   const menuId = `dropdown-menu-${generatedId}`;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -112,6 +134,11 @@ export function Dropdown({
   const showMenu = () => {
     setPosition(null);
     setMenuContainer(rootRef.current?.closest("dialog:modal") ?? document.body);
+  };
+
+  const closeMenu = () => {
+    setMenuContainer(null);
+    triggerRef.current?.focus();
   };
 
   const updatePosition = useCallback(() => {
@@ -134,7 +161,7 @@ export function Dropdown({
     const naturalWidth = Math.ceil(longestLabel + 24 + 16 + 2 + accessoryWidth + checkWidth);
     const width = Math.min(
       window.innerWidth - viewportPadding * 2,
-      Math.max(rect.width, 180, naturalWidth),
+      Math.max(rect.width, panelStyle ? 264 : 180, naturalWidth),
     );
     const availableBelow = window.innerHeight - rect.bottom - gap - viewportPadding;
     const availableAbove = rect.top - gap - viewportPadding;
@@ -161,7 +188,7 @@ export function Dropdown({
       width,
       maxHeight,
     });
-  }, [align, items, placement, selectStyle, variant]);
+  }, [align, items, panelStyle, placement, selectStyle, variant]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -176,8 +203,10 @@ export function Dropdown({
   }, [open, updatePosition]);
 
   useLayoutEffect(() => {
-    if (open && positioned) itemRefs.current.find((item) => item !== null)?.focus();
-  }, [open, positioned]);
+    if (!open || !positioned) return;
+    if (panelStyle) menuRef.current?.querySelector<HTMLElement>("input, select, button")?.focus();
+    else itemRefs.current.find((item) => item !== null)?.focus();
+  }, [open, panelStyle, positioned]);
 
   useEffect(() => {
     if (!open) return;
@@ -194,8 +223,7 @@ export function Dropdown({
   const choose = (item: DropdownItem) => {
     if (selectStyle) onChange?.(item.id);
     item.onSelect?.();
-    setMenuContainer(null);
-    triggerRef.current?.focus();
+    closeMenu();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement | HTMLDivElement>) => {
@@ -205,8 +233,17 @@ export function Dropdown({
     const currentIndex = current.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === "Escape" && open) {
       event.preventDefault();
-      setMenuContainer(null);
-      triggerRef.current?.focus();
+      closeMenu();
+    } else if (panelStyle && open) {
+      if (event.key !== "Tab" || event.currentTarget === triggerRef.current) return;
+      const controls = menuRef.current?.querySelectorAll<HTMLElement>("input:not(:disabled), select:not(:disabled), button:not(:disabled)");
+      if (!controls?.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        closeMenu();
+      }
     } else if (event.key === "Tab") {
       if (open) triggerRef.current?.focus();
       setMenuContainer(null);
@@ -243,14 +280,14 @@ export function Dropdown({
           className={`shared-dropdown-menu${variant === "inline" ? " shared-dropdown-menu-inline" : ""}`}
           id={menuId}
           ref={menuRef}
-          role={selectStyle ? "listbox" : "menu"}
+          role={popupRole}
           aria-label={ariaLabel ?? placeholder}
           onKeyDown={(event) => {
             event.stopPropagation();
             handleKeyDown(event);
           }}
           style={{
-            ...themeVariables,
+            ...variables,
             position: "fixed",
             top: position?.top ?? 0,
             left: position?.left ?? 0,
@@ -259,6 +296,12 @@ export function Dropdown({
             visibility: position ? "visible" : "hidden",
           } as CSSProperties}
         >
+          {panelStyle && (
+            <div className="shared-dropdown-panel">
+              {panel}
+              <button type="button" className="button button-outline" onClick={closeMenu}>Done</button>
+            </div>
+          )}
           {items.map((item, index) => {
             const commonProps = {
               className: `shared-dropdown-item${item.variant === "danger" ? " shared-dropdown-item-danger" : ""}${item.dividerBefore ? " shared-dropdown-item-divider" : ""}`,
@@ -295,10 +338,10 @@ export function Dropdown({
     : null;
 
   return (
-    <div className={`shared-dropdown ${variantClass} ${className}`} ref={rootRef} style={themeVariables} onKeyDown={handleKeyDown}>
+    <div className={`shared-dropdown ${variantClass} ${className}`} ref={rootRef} style={variables} onKeyDown={handleKeyDown}>
       <button
         id={id}
-        aria-haspopup={selectStyle ? "listbox" : "menu"}
+        aria-haspopup={popupRole}
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={ariaLabel}

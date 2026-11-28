@@ -14,17 +14,23 @@ const accountIcons = {
   logout: LogoutIcon,
 };
 
-export function DashboardAccountMenu({ userStatus, location }: { userStatus: DashboardUserStatus; location: "sidebar" | "header" }) {
-  const items: DropdownItem[] = accountMenuCopy.map((item) => {
-    const Icon = accountIcons[item.id];
-    return {
-      ...item,
-      icon: <Icon />,
-      onSelect: item.id === "logout" ? () => {
-        // TODO: Connect this action to the logout helper when authentication is added.
-      } : undefined,
-    };
-  });
+const landlordAccountItems: DropdownItem[] = accountMenuCopy.map((item) => {
+  const Icon = accountIcons[item.id];
+  return {
+    ...item,
+    icon: <Icon />,
+    onSelect: item.id === "logout" ? () => {
+      // TODO: Connect this action to the logout helper when authentication is added.
+    } : undefined,
+  };
+});
+
+export function DashboardAccountMenu({ userStatus, location, palette, items = landlordAccountItems }: {
+  userStatus: DashboardUserStatus;
+  location: "sidebar" | "header";
+  palette?: boolean;
+  items?: readonly DropdownItem[];
+}) {
   const initial = userStatus.name.trim().charAt(0).toUpperCase() || "R";
   const trigger = (
     <span className="dashboard-avatar" aria-hidden="true">
@@ -37,6 +43,7 @@ export function DashboardAccountMenu({ userStatus, location }: { userStatus: Das
     <div className={`dashboard-account dashboard-account-${location}`}>
       <Dropdown
         items={items}
+        palette={palette}
         trigger={trigger}
         aria-label="Account menu"
         placement={location === "sidebar" ? "right-end" : "bottom-end"}

@@ -1,5 +1,5 @@
 type StatusChipProps = {
-  status: "not-submitted" | "pending" | "approved" | "rejected" | "vacant" | "occupied" | "maintenance";
+  status: "not-submitted" | "pending" | "in-review" | "approved" | "rejected" | "vacant" | "occupied" | "maintenance";
   label: string;
 };
 

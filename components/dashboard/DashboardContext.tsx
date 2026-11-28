@@ -56,6 +56,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             aria-label="Change demo account status"
             variant="inline"
           />
+          <DemoRoleSwitcher role="landlord" />
         </div>
       )}
     </DashboardContext.Provider>
@@ -76,7 +77,6 @@ export function DashboardFrame({ children }: { children: ReactNode }) {
         <Suspense fallback={null}><SidebarNav items={dashboardNavItems} userStatus={userStatus} /></Suspense>
         <div className="dashboard-main-column">{children}</div>
       </div>
-      <DemoRoleSwitcher role="landlord" />
     </div>
   );
 }

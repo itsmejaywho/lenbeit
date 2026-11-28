@@ -4,15 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { DashboardUserStatus } from "../../lib/mock-user";
 import { landingPageContent } from "../../lib/placeholder-data";
+import type { DropdownItem } from "../ui/Dropdown";
 import { DashboardAccountMenu } from "./DashboardAccountMenu";
 import { NavItem, type SidebarNavItem } from "./NavItem";
 
-export function SidebarNav({ items, userStatus, label = "Landlord dashboard", homeHref = "/dashboard", badge }: {
+export function SidebarNav({ items, userStatus, label = "Landlord dashboard", homeHref = "/dashboard", badge, accountItems }: {
   items: readonly SidebarNavItem[];
   userStatus: DashboardUserStatus;
   label?: string;
   homeHref?: string;
   badge?: string;
+  accountItems?: readonly DropdownItem[];
 }) {
   const pathname = usePathname();
   const mainItems = items.filter((item) => item.group !== "bottom");
@@ -33,7 +35,7 @@ export function SidebarNav({ items, userStatus, label = "Landlord dashboard", ho
             <div className="dashboard-nav-group">
               {bottomItems.map((item) => <NavItem key={item.id} item={item} currentPath={pathname} userStatus={userStatus} mode="desktop" />)}
             </div>
-            <DashboardAccountMenu userStatus={userStatus} location="sidebar" />
+            <DashboardAccountMenu userStatus={userStatus} location="sidebar" palette={Boolean(badge)} items={accountItems} />
           </div>
         </nav>
       </aside>

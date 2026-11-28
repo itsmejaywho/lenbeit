@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  devIndicators: false,
   redirects() {
     return [{ source: "/dashboard/rooms", destination: "/dashboard", permanent: false }];
   },

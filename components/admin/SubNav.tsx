@@ -16,7 +16,7 @@ export function SubNav({ section, active, counts, team, view, onNavigate }: {
   onNavigate?: () => void;
 }) {
   return (
-    <nav className="admin-subnav" aria-label="Landlord queues">
+    <nav className="admin-subnav" aria-label={section.label}>
       {section.groups.map((group) => (
         <section key={group.title}>
           <h2>{group.title}</h2>
@@ -40,7 +40,7 @@ export function SubNav({ section, active, counts, team, view, onNavigate }: {
         <section className="admin-team">
           <div className="admin-team-heading">
             <h2>Team</h2>
-            <Dropdown items={[{ id: "soon", label: "Coming soon" }]} trigger={<PlusIcon />} variant="icon" placement="bottom-end" aria-label="Add team member" />
+            <Dropdown items={[{ id: "soon", label: "Coming soon" }]} trigger={<PlusIcon />} variant="icon" placement="bottom-end" aria-label="Add team member" palette />
           </div>
           <ul>
             {team.map((member) => (
