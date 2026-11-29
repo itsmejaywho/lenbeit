@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { dashboardFilterOptions, dashboardUiCopy, type DashboardRoom, type RoomStatus } from "../../lib/dashboard-placeholder";
@@ -8,10 +8,13 @@ import { bathroomLabels, furnishingLabels, listingStatusLabels, roomStatusLabels
 import { useDashboardUser } from "./DashboardContext";
 import { RoomFormScreen } from "./RoomFormScreen";
 import { Placeholder } from "../Placeholder";
+import { CollapsibleFilterGroup, WorkspaceFilterCheckbox } from "../ui/CollapsibleFilterGroup";
 import { Dropdown, type DropdownItem } from "../ui/Dropdown";
 import { DetailField } from "../ui/DetailField";
 import { StatusChip } from "../ui/StatusChip";
-import { ArchiveIcon, BoxIcon, ChatIcon, CheckIcon, ChevronIcon, ChevronRightIcon, ClockIcon, DuplicateIcon, EditIcon, EyeIcon, ExpandIcon, FilterIcon, MoreIcon, PeopleIcon, PlusIcon, PublishIcon, SearchIcon, TagIcon, UnpublishIcon } from "../ui/icons";
+import { ThreeColumnWorkspace } from "../ui/ThreeColumnWorkspace";
+import { WorkspaceDetailRow } from "../ui/WorkspaceDetailRow";
+import { ArchiveIcon, BoxIcon, ChatIcon, CheckIcon, ClockIcon, DuplicateIcon, EditIcon, EyeIcon, ExpandIcon, FilterIcon, MoreIcon, PeopleIcon, PlusIcon, PublishIcon, SearchIcon, TagIcon, UnpublishIcon } from "../ui/icons";
 
 type RoomTab = typeof dashboardFilterOptions.tabs[number];
 type FilterState = { statuses: RoomStatus[]; types: string[]; properties: string[]; search: string };
@@ -19,15 +22,6 @@ type FilterState = { statuses: RoomStatus[]; types: string[]; properties: string
 const initialFilters: FilterState = { statuses: [], types: [], properties: [], search: "" };
 const statIcons = { chat: ChatIcon, eye: EyeIcon, clock: ClockIcon };
 const ROOM_CARD_IMAGE_RATIO = "16 / 10";
-
-function FilterGroup({ title, children, initiallyOpen = true }: { title: string; children: ReactNode; initiallyOpen?: boolean }) {
-  const [open, setOpen] = useState(initiallyOpen);
-  return <section className="dashboard-filter-group"><button className="dashboard-filter-heading" type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}><span>{title}</span><ChevronIcon open={open} /></button>{open && <div className="dashboard-filter-options">{children}</div>}</section>;
-}
-
-function FilterCheckbox({ label, checked, onChange, count }: { label: string; checked: boolean; onChange: (checked: boolean) => void; count?: number }) {
-  return <label className="dashboard-filter-option"><span><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />{label}</span>{count !== undefined && <span className="dashboard-filter-count">{count}</span>}</label>;
-}
 
 function RoomFilters({ filters, setFilters, onClear, onClose, isOpen }: { filters: FilterState; setFilters: (next: FilterState) => void; onClear: () => void; onClose: () => void; isOpen: boolean }) {
   const setList = (key: "statuses" | "types" | "properties", value: string, checked: boolean) => {
@@ -39,9 +33,9 @@ function RoomFilters({ filters, setFilters, onClear, onClose, isOpen }: { filter
     {isOpen && <button className="dashboard-drawer-scrim dashboard-filter-scrim" type="button" aria-label="Close filters" onClick={onClose} />}
     <aside className={`dashboard-filter-panel${isOpen ? " is-open" : ""}`} aria-labelledby={labelId} aria-modal={isOpen ? true : undefined} role={isOpen ? "dialog" : "complementary"}>
       <div className="dashboard-filter-panel-title"><h2 id={labelId}>{dashboardUiCopy.filterPanel}</h2><button className="dashboard-icon-button dashboard-filter-close" type="button" aria-label="Close filters" onClick={onClose}>×</button></div>
-      <FilterGroup title={dashboardUiCopy.statusGroups}>{dashboardFilterOptions.statuses.map((status) => <FilterCheckbox key={status} label={roomStatusLabels[status]} checked={filters.statuses.includes(status)} onChange={(checked) => setList("statuses", status, checked)} />)}</FilterGroup>
-      <FilterGroup title={dashboardUiCopy.typeGroup}>{dashboardFilterOptions.types.map((type) => <FilterCheckbox key={type} label={roomTypeLabels[type]} count={dashboardUiCopy.typeCounts[type]} checked={filters.types.includes(type)} onChange={(checked) => setList("types", type, checked)} />)}</FilterGroup>
-      <FilterGroup title={dashboardUiCopy.propertyGroup}>{dashboardFilterOptions.properties.map((property) => <FilterCheckbox key={property} label={property} checked={filters.properties.includes(property)} onChange={(checked) => setList("properties", property, checked)} />)}</FilterGroup>
+      <CollapsibleFilterGroup title={dashboardUiCopy.statusGroups}>{dashboardFilterOptions.statuses.map((status) => <WorkspaceFilterCheckbox key={status} label={roomStatusLabels[status]} checked={filters.statuses.includes(status)} onChange={(checked) => setList("statuses", status, checked)} />)}</CollapsibleFilterGroup>
+      <CollapsibleFilterGroup title={dashboardUiCopy.typeGroup}>{dashboardFilterOptions.types.map((type) => <WorkspaceFilterCheckbox key={type} label={roomTypeLabels[type]} count={dashboardUiCopy.typeCounts[type]} checked={filters.types.includes(type)} onChange={(checked) => setList("types", type, checked)} />)}</CollapsibleFilterGroup>
+      <CollapsibleFilterGroup title={dashboardUiCopy.propertyGroup}>{dashboardFilterOptions.properties.map((property) => <WorkspaceFilterCheckbox key={property} label={property} checked={filters.properties.includes(property)} onChange={(checked) => setList("properties", property, checked)} />)}</CollapsibleFilterGroup>
       <button className="dashboard-clear-filters" type="button" onClick={onClear}>{dashboardUiCopy.clearFilters}</button>
     </aside>
   </>;
@@ -105,9 +99,15 @@ function RoomDetail({ room, open, onClose, onExpand, expanded, onListing, approv
         <div className="dashboard-detail-stats">{dashboardUiCopy.stats.map((stat) => { const Icon = statIcons[stat.icon]; return <div className="dashboard-stat" key={stat.id}><span className="dashboard-stat-icon"><Icon /></span><strong>{stat.value}</strong><span>{stat.label}</span></div>; })}</div>
         <div className="dashboard-detail-rows">{groups.map((group) => {
           const isOpen = openRow === group.title;
-          return <section className="dashboard-detail-row" key={group.title}>
-            <button type="button" aria-expanded={isOpen} onClick={() => setOpenRow(isOpen ? null : group.title)}><span className="dashboard-detail-row-icon">{group.title === dashboardUiCopy.description.title ? <BoxIcon /> : group.title === dashboardUiCopy.photos.title ? <EyeIcon /> : <TagIcon />}</span><span className="dashboard-detail-row-copy"><strong>{group.title}</strong><small>{group.subtitle}</small></span><ChevronRightIcon className={isOpen ? "is-open" : ""} /></button>
-            {isOpen && <div className="dashboard-detail-row-content">
+          return <WorkspaceDetailRow
+            key={group.title}
+            title={group.title}
+            subtitle={group.subtitle}
+            icon={group.title === dashboardUiCopy.description.title ? <BoxIcon /> : group.title === dashboardUiCopy.photos.title ? <EyeIcon /> : <TagIcon />}
+            open={isOpen}
+            onToggle={() => setOpenRow(isOpen ? null : group.title)}
+          >
+            {isOpen && <>
               {group.title === dashboardUiCopy.description.title && <>
                 <div className="room-detail-section-heading"><strong>Description</strong><Link className="button button-ghost room-detail-edit" href={`/dashboard/rooms/${room.id}/edit`}>Edit</Link></div>
                 <p className={room.description ? "room-detail-description" : "room-detail-not-set"}>{room.description || "Not set"}</p>
@@ -130,8 +130,8 @@ function RoomDetail({ room, open, onClose, onExpand, expanded, onListing, approv
                 <button className="button button-dark" type="button" disabled={room.listingStatus !== "published" && Boolean(publishReason)} title={room.listingStatus !== "published" ? publishReason : undefined} onClick={() => onListing(room)}>{room.listingStatus === "published" ? "Unpublish" : "Publish"}</button>
                 {publishReason && room.listingStatus !== "published" && <p className="room-publish-reason">{publishReason}</p>}
               </>}
-            </div>}
-          </section>;
+            </>}
+          </WorkspaceDetailRow>;
         })}</div>
       </div>
     </aside>
@@ -210,8 +210,12 @@ export function RoomsDashboard({ showSavedNotice = false }: { showSavedNotice?: 
   const clearFilters = () => setFilters(initialFilters);
   const filterPanel = <RoomFilters filters={filters} setFilters={setFilters} onClear={clearFilters} onClose={closeFilter} isOpen={filterOpen} />;
 
-  return <div className="dashboard-rooms-layout">
-    {filterPanel}
+  const detailPanel = <>
+    {selectedRoom && <RoomDetail room={selectedRoom} open={detailOpen} onClose={closeDetail} expanded={detailExpanded} onExpand={() => setDetailExpanded((value) => !value)} onListing={toggleListing} approved={approved} />}
+    {addRoomOpen && <RoomFormScreen onFinish={finishAddingRoom} />}
+  </>;
+
+  return <ThreeColumnWorkspace filters={filterPanel} detail={detailPanel}>
     <section className="dashboard-rooms-column" aria-label={dashboardUiCopy.allRooms}>
       <div className="dashboard-rooms-toolbar">
         <div className="dashboard-tabs" role="tablist" aria-label={dashboardUiCopy.allRooms}>{dashboardFilterOptions.tabs.map((label, index) => <button id={`dashboard-tab-${index}`} key={label} type="button" role="tab" aria-selected={tab === label} tabIndex={tab === label ? 0 : -1} className={tab === label ? "is-active" : ""} onClick={() => setTab(label)} onKeyDown={handleTabKeyDown}>{label}</button>)}</div>
@@ -222,7 +226,5 @@ export function RoomsDashboard({ showSavedNotice = false }: { showSavedNotice?: 
       {visibleRooms.length ? <div className="dashboard-room-grid">{visibleRooms.map((room) => <RoomCard key={room.id} room={room} selected={room.id === selectedRoom?.id} onSelect={chooseRoom} onStatus={markOccupied} onListing={toggleListing} onArchive={archiveRoom} onEdit={editRoom} onDuplicate={duplicateRoom} approved={approved} />)}</div> : <p className="dashboard-no-rooms">{dashboardUiCopy.noRooms}</p>}
       <div className="dashboard-pagination"><span>{dashboardUiCopy.showResults} {showingStart} - {showingEnd} {dashboardUiCopy.ofRooms}</span><div className="dashboard-pagination-buttons" aria-label="Room pages"><button type="button" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>{dashboardUiCopy.previous}</button>{Array.from({ length: Math.min(pageCount, 3) }, (_, index) => index + 1).map((number) => <button key={number} type="button" aria-current={currentPage === number ? "page" : undefined} className={currentPage === number ? "is-current" : ""} onClick={() => setPage(number)}>{number}</button>)}<button type="button" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>{dashboardUiCopy.next}</button></div></div>
     </section>
-    {selectedRoom && <RoomDetail room={selectedRoom} open={detailOpen} onClose={closeDetail} expanded={detailExpanded} onExpand={() => setDetailExpanded((value) => !value)} onListing={toggleListing} approved={approved} />}
-    {addRoomOpen && <RoomFormScreen onFinish={finishAddingRoom} />}
-  </div>;
+  </ThreeColumnWorkspace>;
 }

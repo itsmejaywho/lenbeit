@@ -1,14 +1,53 @@
 import { roleLabels } from "./admin-labels";
-import type { StaffActivity, TeamMember } from "./admin-placeholder";
+import { inviteExpiration, type StaffActivity, type TeamInviteRecord, type TeamMember } from "./admin-placeholder";
 import { can, type StaffRole } from "./admin-roles";
 import { validateEmailAddress } from "./validation";
 
 type ProtectedAction = "change-role" | "deactivate" | "remove";
 export type TeamAction = { date: string } & (
-  | { type: "invite"; email: string; role: StaffRole; note: string }
+  | { type: "invite"; email: string; role: StaffRole; note: string; tokenHash: string }
   | { type: "change-role"; id: string; role: StaffRole }
-  | { type: "deactivate" | "reactivate" | "remove" | "resend" | "revoke"; id: string }
+  | { type: "resend"; id: string; tokenHash: string }
+  | { type: "deactivate" | "reactivate" | "remove" | "revoke"; id: string }
 );
+
+export const acceptInvitePath = "/admin/accept-invite";
+
+export async function hashInviteToken(token: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function inviteExpiryLabel(expiresAt: string, now = Date.now()) {
+  const hours = Math.ceil((Date.parse(expiresAt) - now) / 3_600_000);
+  if (hours <= 0) return "Expired";
+  const days = Math.ceil(hours / 24);
+  if (hours >= 24) return `Expires in ${days} ${days === 1 ? "day" : "days"}`;
+  return `Expires in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+}
+
+export function findPendingInvite(members: TeamMember[], tokenHash: string, now = Date.now()) {
+  return members.find((member): member is TeamMember & { invite: TeamInviteRecord } => {
+    const { invite } = member;
+    return !member.removed && member.status === "invited" && invite?.tokenHash === tokenHash
+      && invite.status === "pending" && Date.parse(invite.expiresAt) > now;
+  });
+}
+
+export function applyInviteAcceptance(members: TeamMember[], shownInvite: TeamInviteRecord, name: string) {
+  const member = findPendingInvite(members, shownInvite.tokenHash);
+  if (!member || member.invite.role !== shownInvite.role) return members;
+  const { invite } = member;
+  const fullName = name.trim();
+  const initials = fullName.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
+  // The role comes from the invite record. It is never read from the URL or form.
+  const active: TeamMember = { ...member, name: fullName, initials, role: invite.role, status: "active", invite: { ...invite, status: "used" } };
+  return members.map((existing) => existing === member ? active : existing);
+}
+
+function createInvite(role: StaffRole, inviter: string, sentAt: string, note: string, tokenHash: string): TeamInviteRecord {
+  return { role, inviter, sentAt, note, tokenHash, status: "pending", expiresAt: inviteExpiration(sentAt, role) };
+}
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -50,8 +89,9 @@ export function applyTeamAction(members: TeamMember[], actor: TeamMember, action
     const names = email.split("@")[0].split(/[._+-]+/).filter(Boolean);
     const name = names.map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ") || email;
     const initials = (names.length > 1 ? names[0][0] + names[names.length - 1][0] : name.slice(0, 2)).toUpperCase();
-    // TODO: Send a one-time invite link. Store only its token hash and expire it after 48 hours.
-    updated = [...members, { id: `staff-invite-${members.length + 1}`, name, initials, email, role: action.role, status: "invited", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], invite: { sentAt: action.date, note: action.note.trim() } }];
+    // TODO: Send a one-time invite link. Store only its token hash and apply the expiry for the invited role.
+    const invite = createInvite(action.role, actor.name, action.date, action.note.trim(), action.tokenHash);
+    updated = [...members, { id: `staff-invite-${members.length + 1}`, name, initials, email, role: action.role, status: "invited", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], invite }];
     description = `Invited ${email}`;
   } else {
     const member = members.find(({ id, removed }) => id === action.id && !removed);
@@ -61,6 +101,9 @@ export function applyTeamAction(members: TeamMember[], actor: TeamMember, action
       case "change-role":
         if (member.role === action.role || teamActionBlock(members, actor, member, action.type)) return members;
         next = { ...member, role: action.role };
+        if (member.status === "invited" && member.invite) {
+          next.invite = { ...member.invite, role: action.role, expiresAt: inviteExpiration(member.invite.sentAt, action.role) };
+        }
         description = `Changed ${member.name}’s role to ${roleLabels[action.role]}`;
         break;
       case "deactivate":
@@ -76,12 +119,12 @@ export function applyTeamAction(members: TeamMember[], actor: TeamMember, action
         break;
       case "resend":
         if (member.status !== "invited" || !member.invite) return members;
-        next = { ...member, invite: { ...member.invite, sentAt: action.date } };
+        next = { ...member, invite: createInvite(member.role, actor.name, action.date, member.invite.note, action.tokenHash) };
         description = `Resent invite to ${member.email}`;
         break;
       case "revoke":
-        if (member.status !== "invited") return members;
-        next = { ...member, status: "deactivated", removed: true };
+        if (member.status !== "invited" || !member.invite) return members;
+        next = { ...member, status: "deactivated", removed: true, invite: { ...member.invite, status: "revoked" } };
         description = `Revoked invite for ${member.email}`;
         break;
       case "remove":

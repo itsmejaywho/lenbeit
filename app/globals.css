@@ -646,6 +646,25 @@ select:focus-visible {
   padding-block: 24px;
 }
 
+.login-page-invite .login-card { min-width: 0; }
+.login-page-invite .login-form { gap: 12px; }
+.login-page-invite .login-input-shell { border-color: var(--muted); }
+.login-page-invite .login-input-shell-error { border-color: var(--danger); }
+.login-page-invite :is(.login-input-shell:focus-within, button:focus-visible, a:focus-visible, input[type="checkbox"]:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.login-page-invite :is(button, a) { transition: none; }
+.login-page-invite .register-strength { flex-wrap: wrap; }
+.accept-invite-next { display: grid; gap: 12px; }
+.accept-invite-next p { margin: 0; color: var(--muted); font-size: 13px; }
+
+.team-role-preview { min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--pending-bg); }
+.team-role-preview :is(h2, h3) { margin: 0 0 5px; font-size: 12px; }
+.team-role-preview ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.team-role-preview li { display: flex; align-items: center; gap: 6px; color: var(--pending-text); font-size: 12px; }
+.team-role-preview svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
 .login-card {
   width: min(420px, 100%);
   padding: 38px 34px 30px;
@@ -818,6 +837,8 @@ select:focus-visible {
   line-height: 1.4;
 }
 
+.login-error:empty { position: absolute; }
+
 .login-forgot-wrap {
   display: flex;
   justify-content: flex-end;
@@ -929,9 +950,9 @@ select:focus-visible {
   background: var(--border);
 }
 
-.register-strength-weak .register-strength-active { background: #c81e1e; }
+.register-strength-weak .register-strength-active { background: var(--danger); }
 .register-strength-okay .register-strength-active { background: var(--sand); }
-.register-strength-strong .register-strength-active { background: #285a35; }
+.register-strength-strong .register-strength-active { background: var(--success-text); }
 
 .register-consent-field {
   display: grid;

@@ -6,6 +6,9 @@
 .team-notice { margin: 0; color: var(--success-text); font-size: 13px; overflow-wrap: anywhere; }
 .team-notice:not(:empty) { padding: 9px 12px; border: 1px solid var(--success-border); border-radius: 8px; background: var(--success-bg); }
 .team-notice:empty { position: absolute; }
+.team-copy-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text); font-size: 12px; }
+.team-copy-invite .button { min-height: 32px; padding: 4px 9px; border-color: var(--muted); font-size: inherit; transition: none; }
+.team-invite-expiry { display: block; margin-top: 4px; color: var(--pending-text); font-size: 12px; }
 
 .team-roster, .team-permissions { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
 .team-roster th, .team-roster td, .team-permissions th, .team-permissions td { padding-inline: 7px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -31,7 +34,7 @@
 .team-support-cards { display: grid; align-items: start; gap: 14px; }
 .team-permissions tbody th { font-weight: 400; }
 .team-permissions td > span { display: inline-flex; align-items: center; gap: 4px; color: var(--success-text); }
-.team-permissions svg, .team-role-preview svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.team-permissions svg { width: 15px; height: 15px; flex: 0 0 auto; }
 .team-dialog { width: min(480px, calc(100% - 24px)); }
 .team-invite-form, .team-form-field { display: grid; gap: 12px; }
 .team-form-field { gap: 5px; }
@@ -42,10 +45,6 @@
 .team-form-field [aria-invalid="true"] { border-color: var(--danger); }
 .team-field-error { margin: 0; color: var(--danger); font-size: 12px; }
 .team-field-error:empty { position: absolute; }
-.team-role-preview { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--pending-bg); }
-.team-role-preview h3 { margin: 0 0 5px; font-size: 12px; }
-.team-role-preview ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.team-role-preview li { display: flex; align-items: center; gap: 6px; color: var(--pending-text); font-size: 12px; }
 .team-confirm-copy { margin: 0; color: var(--pending-text); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 
 @media (min-width: 980px) {

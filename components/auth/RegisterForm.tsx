@@ -5,13 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthField } from "./AuthField";
 import { AuthGoogleButton } from "./AuthGoogleButton";
+import { PasswordStrength } from "./PasswordStrength";
 import { useFormField } from "../../lib/useFormField";
-import { validateEmailAddress } from "../../lib/validation";
-
-function validateFullName(value: string) {
-  if (!value.trim()) return "Enter your full name.";
-  return value.trim().length >= 2 ? null : "Enter at least 2 characters.";
-}
+import { registrationPasswordHint, validateConfirmPassword, validateEmailAddress, validateFullName, validateRegistrationPassword } from "../../lib/validation";
 
 function validateMobileNumber(value: string) {
   if (!value.trim()) return "Enter your mobile number.";
@@ -21,41 +17,8 @@ function validateMobileNumber(value: string) {
     : "Enter a valid Philippine mobile number.";
 }
 
-function validateRegistrationPassword(value: string) {
-  if (!value.trim()) return "Enter your password.";
-  const meetsRules = value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value);
-  return meetsRules ? null : "Use at least 8 characters with a letter and a number.";
-}
-
-function validateConfirmPassword(value: string, password: string) {
-  if (!value.trim()) return "Confirm your password.";
-  return value === password ? null : "Passwords do not match.";
-}
-
 function validateAgreement(value: string) {
   return value === "agreed" ? null : "You must agree to continue.";
-}
-
-function getPasswordStrength(value: string): "weak" | "okay" | "strong" | null {
-  if (!value) return null;
-  const meetsRules = value.length >= 8 && /[A-Za-z]/.test(value) && /\d/.test(value);
-  if (!meetsRules) return "weak";
-  return value.length >= 12 ? "strong" : "okay";
-}
-
-function PasswordStrength({ value }: { value: string }) {
-  const strength = getPasswordStrength(value);
-  if (!strength) return null;
-  const activeBars = strength === "weak" ? 1 : strength === "okay" ? 2 : 3;
-
-  return (
-    <div className={`register-strength register-strength-${strength}`}>
-      <div className="register-strength-bars" role="img" aria-label={`Password strength: ${strength}`}>
-        {[1, 2, 3].map((bar) => <span className={bar <= activeBars ? "register-strength-active" : ""} key={bar} />)}
-      </div>
-      <span>Password strength: {strength}</span>
-    </div>
-  );
 }
 
 export function RegisterForm({ next }: { next?: string }) {
@@ -188,7 +151,7 @@ export function RegisterForm({ next }: { next?: string }) {
           autoComplete="new-password"
           value={password.value}
           placeholder="Create a password"
-          helperText="At least 8 characters, with a letter and a number"
+          helperText={registrationPasswordHint}
           required
           error={password.error}
           validAfterBlur={password.validAfterBlur}

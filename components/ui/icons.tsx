@@ -199,6 +199,10 @@ export function ClockIcon(props: IconProps) {
   return <IconFrame {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></IconFrame>;
 }
 
+export function CreditCardIcon(props: IconProps) {
+  return <IconFrame {...props}><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></IconFrame>;
+}
+
 export type DashboardNavIconName = "home" | "shield-check" | "tag" | "chat" | "people" | "people-plus" | "help" | "settings" | "list" | "archive";
 
 export function DashboardNavIcon({ name, ...props }: IconProps & { name: DashboardNavIconName }) {

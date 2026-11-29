@@ -1,9 +1,13 @@
 import type { ReviewStatus, reviewDocuments } from "./admin-labels";
 import { adminSubmissions, auditDocumentMetadata, auditNoteExamples, auditRejectionReasons, mockAdmins, type Submission, type TeamMember } from "./admin-placeholder";
 import type { StaffRole } from "./admin-roles";
+import type { SubscriptionStatus } from "./admin-subscriptions-placeholder";
 
-export type AuditAction = "submitted" | "claimed" | "unassigned" | "took_over" | "viewed_document" | "note_added" | "approved" | "rejected" | "reopened";
+export type SubscriptionAuditAction = "plan_changed" | "time_granted" | "subscription_canceled" | "note_added";
+export type AuditAction = "submitted" | "claimed" | "unassigned" | "took_over" | "viewed_document" | "approved" | "rejected" | "reopened" | SubscriptionAuditAction;
 export type DocumentKind = (typeof reviewDocuments)[number]["kind"];
+export type SubscriptionAuditField = "plan" | "pendingPlan" | "billingCycle" | "status" | "amount" | "currentPeriodEnd" | "nextBillingAt" | "cancelAtPeriodEnd" | "cancelReason" | "notes";
+export type SubscriptionAuditValue = string | number | boolean | null;
 type AuditDetails = Readonly<{
   reason?: string;
   explanation?: string;
@@ -13,6 +17,12 @@ type AuditDetails = Readonly<{
   checklist?: Readonly<Submission["checklist"]>;
   note?: string;
   previousAssignee?: string | null;
+  subscription?: Readonly<{
+    id: string;
+    effective?: "now" | "next-period" | "period-end";
+    months?: number;
+    changes: readonly Readonly<{ field: SubscriptionAuditField; before: SubscriptionAuditValue; after: SubscriptionAuditValue }>[];
+  }>;
 }>;
 
 export type AuditEntry = Readonly<{
@@ -25,8 +35,8 @@ export type AuditEntry = Readonly<{
   targetType: "landlord";
   targetId: string;
   targetName: string;
-  statusBefore: ReviewStatus | null;
-  statusAfter: ReviewStatus;
+  statusBefore: ReviewStatus | SubscriptionStatus | null;
+  statusAfter: ReviewStatus | SubscriptionStatus;
   details: AuditDetails;
   ip: string;
 }>;
@@ -48,6 +58,13 @@ export function logAction(entry: AuditEntry, entries: readonly AuditEntry[]): re
   if (details.reason) details.reason = redactAuditText(details.reason);
   if (details.explanation) details.explanation = redactAuditText(details.explanation);
   if (details.note) details.note = redactAuditText(details.note);
+  if (details.subscription) {
+    details.subscription = { ...details.subscription, changes: details.subscription.changes.map((change) => {
+      if (change.field !== "notes" && change.field !== "cancelReason") return change;
+      const { before, after } = change;
+      return { ...change, before: typeof before === "string" ? redactAuditText(before) : before, after: typeof after === "string" ? redactAuditText(after) : after };
+    }) };
+  }
   return [...entries, { ...entry, details }];
 }
 

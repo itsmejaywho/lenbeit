@@ -1,5 +1,5 @@
 import { staffRoles, type Permission, type StaffRole } from "./admin-roles";
-import type { AuditAction, AuditEntry } from "./admin-audit";
+import type { AuditAction, AuditEntry, SubscriptionAuditField } from "./admin-audit";
 
 export const adminQueuePath = "/admin/landlords";
 export const adminTeamPath = "/admin/team";
@@ -17,6 +17,8 @@ export const permissionLabels = {
   manage_team: "Manage the team",
   view_audit_log: "View the audit log",
   manage_settings: "Manage settings",
+  view_subscriptions: "View subscriptions",
+  manage_subscriptions: "Manage subscriptions",
 } satisfies Record<Permission, string>;
 
 export const statusLabels = {
@@ -64,17 +66,38 @@ export const auditActionCopy = {
   approved: { label: "Approved", verb: "approved", history: "Approved by" },
   rejected: { label: "Rejected", verb: "rejected", history: "Rejected by" },
   reopened: { label: "Reopened", verb: "reopened the case for", history: "Reopened by" },
+  plan_changed: { label: "Plan changed", verb: "changed the subscription plan for", history: "Plan changed by" },
+  time_granted: { label: "Free time granted", verb: "granted free subscription time to", history: "Free time granted by" },
+  subscription_canceled: { label: "Subscription canceled", verb: "canceled the subscription for", history: "Subscription canceled by" },
 } satisfies Record<AuditAction, { label: string; verb: string; history: string }>;
+
+function entryActionCopy(entry: AuditEntry) {
+  const { action, details } = entry;
+  if (action === "note_added" && details.subscription) {
+    return { label: "Subscription note added", verb: "updated subscription notes for", history: "Subscription note added by" };
+  }
+  if (action === "plan_changed" && details.subscription?.effective === "next-period") {
+    return { label: "Plan change scheduled", verb: "scheduled a plan change for", history: "Plan change scheduled by" };
+  }
+  if (action === "subscription_canceled" && details.subscription?.effective === "period-end") {
+    return { label: "Cancellation scheduled", verb: "scheduled a subscription cancellation for", history: "Subscription cancellation scheduled by" };
+  }
+  return auditActionCopy[action];
+}
+
+export function auditActionLabel(entry: AuditEntry) {
+  return entryActionCopy(entry).label;
+}
 
 export function auditSentence(entry: AuditEntry) {
   if (entry.action === "submitted" && entry.actorId === entry.targetId) return `${entry.actorName} submitted an application.`;
-  const sentence = `${entry.actorName} ${auditActionCopy[entry.action].verb} ${entry.targetName}`;
+  const sentence = `${entry.actorName} ${entryActionCopy(entry).verb} ${entry.targetName}`;
   const detail = entry.details.explanation ?? entry.details.reason ?? auditDocumentLabel(entry);
   return detail ? `${sentence} · ${detail}` : sentence;
 }
 
 export function auditHistorySentence(entry: AuditEntry) {
-  return `${auditActionCopy[entry.action].history} ${entry.actorName}`;
+  return `${entryActionCopy(entry).history} ${entry.actorName}`;
 }
 
 export function auditDocumentLabel(entry: AuditEntry) {
@@ -86,8 +109,16 @@ export function auditDetailLabel(entry: AuditEntry) {
   if (detail) return detail;
   const checklist = entry.details.checklist;
   if (checklist) return `${Object.values(checklist).filter(Boolean).length}/${Object.keys(checklistLabels).length} checklist items completed`;
-  return auditActionCopy[entry.action].label;
+  return auditActionLabel(entry);
 }
+
+export const subscriptionAuditFieldLabels = {
+  plan: "Plan", pendingPlan: "Scheduled plan", billingCycle: "Billing cycle", status: "Status", amount: "Amount",
+  currentPeriodEnd: "Current period end", nextBillingAt: "Next billing", cancelAtPeriodEnd: "Cancel at period end",
+  cancelReason: "Cancellation reason", notes: "Notes",
+} satisfies Record<SubscriptionAuditField, string>;
+
+export const subscriptionAuditTimingLabels = { now: "Now", "next-period": "Next period", "period-end": "At period end" } as const;
 
 export const auditDetailsCopy = {
   checked: "Checked",

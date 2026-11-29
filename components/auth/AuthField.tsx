@@ -17,9 +17,10 @@ type AuthFieldProps = {
   helperText?: string;
   after?: ReactNode;
   disabled?: boolean;
-  onChange: (value: string) => void;
-  onBlur: () => void;
-};
+} & (
+  | { readOnly: true; onChange?: never; onBlur?: never }
+  | { readOnly?: false; onChange: (value: string) => void; onBlur: () => void }
+);
 
 function CheckIcon() {
   return (
@@ -54,6 +55,7 @@ export function AuthField({
   helperText,
   after,
   disabled = false,
+  readOnly,
   onChange,
   onBlur,
 }: AuthFieldProps) {
@@ -61,7 +63,7 @@ export function AuthField({
   const hasPasswordToggle = type === "password";
   const actualType = hasPasswordToggle && showPassword ? "text" : type;
   const helperId = helperText ? `${id}-helper` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
+  const errorId = `${id}-error`;
   const describedBy = [helperId, errorId].filter(Boolean).join(" ") || undefined;
 
   return (
@@ -77,10 +79,11 @@ export function AuthField({
           type={actualType}
           value={value}
           placeholder={placeholder}
+          readOnly={readOnly}
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={onChange && ((event) => onChange(event.target.value))}
           onBlur={onBlur}
         />
         {validAfterBlur && value.trim() && <span className="login-valid-icon"><CheckIcon /></span>}
@@ -88,7 +91,7 @@ export function AuthField({
           <button
             className="login-eye-toggle"
             type="button"
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={`${showPassword ? "Hide" : "Show"} ${label.toLowerCase()}`}
             aria-pressed={showPassword}
             onClick={() => setShowPassword((shown) => !shown)}
           >
@@ -98,7 +101,7 @@ export function AuthField({
       </div>
       {helperText && <p className="login-field-help" id={helperId}>{helperText}</p>}
       {after}
-      {error && <p className="login-error" id={errorId} aria-live="polite">{error}</p>}
+      <p className="login-error" id={errorId} aria-live="polite">{error}</p>
     </div>
   );
 }

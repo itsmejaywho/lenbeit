@@ -4,6 +4,7 @@ import { newestAuditFirst, type AuditEntry } from "../../lib/admin-audit";
 import { auditSentence } from "../../lib/admin-labels";
 import type { StaffActivity as ActivityEntry } from "../../lib/admin-placeholder";
 import { decisionDate } from "../../lib/admin-review";
+import { can } from "../../lib/admin-roles";
 import { DetailCard } from "../ui/DetailCard";
 import { ClockIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
@@ -24,11 +25,19 @@ export function StaffActivity({ entries, limit = 5 }: { entries: readonly Activi
   ) : <p className="admin-muted">No recent activity.</p>;
 }
 
-export function MyActivity() {
-  const { user, auditEntries } = useAdminQueue();
+export function OverviewActivity() {
+  const { user, members, auditEntries } = useAdminQueue();
+  const showTeam = can(user, "view_audit_log");
+  const entries = showTeam
+    ? [...auditEntries.filter(({ actorRole }) => actorRole !== "landlord").sort(newestAuditFirst)
+      .map((entry) => ({ description: auditSentence(entry), date: entry.createdAt })),
+      ...members.flatMap(({ name, activity }) => activity.map(({ description, date }) => ({
+        description: `${name} ${description.charAt(0).toLowerCase()}${description.slice(1)}`, date,
+      })))].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+    : staffActivityEntries(auditEntries, user.id);
   return (
-    <div id="activity" className="admin-own-activity">
-      <DetailCard icon={<ClockIcon />} title="My activity"><StaffActivity entries={staffActivityEntries(auditEntries, user.id, user.role === "admin" ? user.activity : [])} limit={10} /></DetailCard>
+    <div id="activity" className={showTeam ? "overview-recent-activity" : "admin-own-activity"}>
+      <DetailCard icon={<ClockIcon />} title={showTeam ? "Recent activity" : "My activity"}><StaffActivity entries={entries} limit={10} /></DetailCard>
     </div>
   );
 }

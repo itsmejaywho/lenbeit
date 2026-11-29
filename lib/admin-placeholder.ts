@@ -2,6 +2,22 @@ import { checklistLabels, type idLabels, type MemberStatus, type proofLabels, ty
 import type { StaffRole } from "./admin-roles";
 
 export type StaffActivity = { description: string; date: string };
+export const inviteExpiryHours = { reviewer: 48, admin: 24 } satisfies Record<StaffRole, number>;
+
+export function inviteExpiration(sentAt: string, role: StaffRole) {
+  return new Date(Date.parse(sentAt) + inviteExpiryHours[role] * 3_600_000).toISOString();
+}
+
+export type TeamInviteRecord = {
+  tokenHash: string;
+  role: StaffRole;
+  inviter: string;
+  status: "pending" | "used" | "revoked";
+  sentAt: string;
+  expiresAt: string;
+  note: string;
+};
+
 export type TeamMember = {
   id: string;
   name: string;
@@ -13,16 +29,28 @@ export type TeamMember = {
   lastActiveAt: string | null;
   reviewsDone: number;
   activity: StaffActivity[];
-  invite?: { sentAt: string; note: string };
+  invite?: TeamInviteRecord;
   removed?: true;
 };
+
+// Demo links use demo-invite-valid, demo-invite-expired, demo-invite-used and demo-invite-revoked.
+const demoInviteSentAt = new Date().toISOString();
+function demoInvite(tokenHash: string, status: TeamInviteRecord["status"], role: StaffRole, expired = false): TeamInviteRecord {
+  const sentAt = expired
+    ? new Date(Date.parse(demoInviteSentAt) - (inviteExpiryHours[role] + 1) * 3_600_000).toISOString()
+    : demoInviteSentAt;
+  return { tokenHash, status, role, sentAt, expiresAt: inviteExpiration(sentAt, role), inviter: "Mara Santos", note: "" };
+}
 
 export const mockAdmins: TeamMember[] = [
   { id: "admin-1", name: "Mara Santos", initials: "MS", email: "mara.santos@example.com", role: "admin", status: "active", online: true, lastActiveAt: "2026-11-26", reviewsDone: 12, activity: [] },
   { id: "admin-2", name: "Eli Navarro", initials: "EN", email: "eli.navarro@example.com", role: "reviewer", status: "active", online: true, lastActiveAt: "2026-11-27", reviewsDone: 8, activity: [] },
   { id: "admin-3", name: "Nina Flores", initials: "NF", email: "nina.flores@example.com", role: "admin", status: "active", online: false, lastActiveAt: "2026-11-25", reviewsDone: 10, activity: [] },
-  { id: "admin-4", name: "Rafi Dela Cruz", initials: "RC", email: "rafi.cruz@example.com", role: "reviewer", status: "invited", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], invite: { sentAt: "2026-11-27", note: "" } },
+  { id: "admin-4", name: "Rafi Dela Cruz", initials: "RC", email: "rafi.cruz@example.com", role: "reviewer", status: "invited", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], invite: demoInvite("1056bee06355e59b08ebbf3bda4112f35199a61aef208b78edb872674a9197ef", "pending", "reviewer") },
   { id: "admin-5", name: "Tess Ong", initials: "TO", email: "tess.ong@example.com", role: "reviewer", status: "deactivated", online: false, lastActiveAt: "2026-11-20", reviewsDone: 4, activity: [] },
+  { id: "admin-6", name: "Lea Reyes", initials: "LR", email: "lea.reyes@example.com", role: "admin", status: "invited", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], invite: demoInvite("04e49e5902d66a8a27228a6b11ee7f3177853922176bcad184c329bf4df64c58", "pending", "admin", true) },
+  { id: "admin-7", name: "Noel Cruz", initials: "NC", email: "noel.cruz@example.com", role: "reviewer", status: "active", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], invite: demoInvite("83f84006f3bafbf54e3cb709d0ad82c87b881b15f0dbcd737516214bc67f5c39", "used", "reviewer") },
+  { id: "admin-8", name: "Isa Reyes", initials: "IR", email: "isa.reyes@example.com", role: "reviewer", status: "deactivated", online: false, lastActiveAt: null, reviewsDone: 0, activity: [], removed: true, invite: demoInvite("cb4d5e798e5de33f93e1d768e91903bdd7af78ba32ebb113a2d2563dc7fdf485", "revoked", "reviewer") },
 ];
 
 export const demoStaff = { admin: mockAdmins[0], reviewer: mockAdmins[1] } satisfies Record<StaffRole, TeamMember>;

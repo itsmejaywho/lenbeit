@@ -7,13 +7,13 @@ type AuthCardProps = {
   description: string;
   children: ReactNode;
   icon?: ReactNode;
-  variant?: "register";
+  variant?: "register" | "invite";
   align?: "center";
 };
 
 export function AuthCard({ heading, description, children, icon, variant, align }: AuthCardProps) {
   return (
-    <main className={`login-page${variant === "register" ? " login-page-register" : ""}`}>
+    <main className={`login-page${variant ? ` login-page-${variant}` : ""}`}>
       <section
         className={`login-card${align === "center" ? " login-card-center" : ""}`}
         style={align === "center" ? { textAlign: "center" } : undefined}
@@ -25,7 +25,7 @@ export function AuthCard({ heading, description, children, icon, variant, align 
         </Link>
         {icon && <div className="auth-card-icon">{icon}</div>}
         <header className="login-heading">
-          <h1 id="auth-card-heading">{heading}</h1>
+          <h1 id="auth-card-heading" tabIndex={variant === "invite" ? -1 : undefined}>{heading}</h1>
           <p
             style={align === "center" ? { maxWidth: "34ch", marginInline: "auto", overflowWrap: "anywhere" } : undefined}
           >

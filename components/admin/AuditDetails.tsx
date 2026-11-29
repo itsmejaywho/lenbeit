@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { AuditEntry } from "../../lib/admin-audit";
-import { auditDetailLabel, auditDetailsCopy, auditDocumentLabel, auditSentence, checklistLabels } from "../../lib/admin-labels";
+import type { AuditEntry, SubscriptionAuditField, SubscriptionAuditValue } from "../../lib/admin-audit";
+import { auditDetailLabel, auditDetailsCopy, auditDocumentLabel, auditSentence, checklistLabels, subscriptionAuditFieldLabels, subscriptionAuditTimingLabels } from "../../lib/admin-labels";
 import { checklistItems, type Submission } from "../../lib/admin-placeholder";
 import { can } from "../../lib/admin-roles";
+import { billingCycleLabels, formatSubscriptionDate, formatSubscriptionMoney, subscriptionPlanLabels, subscriptionStatusLabels } from "../../lib/admin-subscription-labels";
 import { CheckIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
 
@@ -37,8 +38,40 @@ function AuditNote({ text }: { text: string }) {
   );
 }
 
+function subscriptionAuditValue(field: SubscriptionAuditField, value: SubscriptionAuditValue) {
+  if (value === null || value === "") return "None";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") return formatSubscriptionMoney(value);
+  if (field === "plan" || field === "pendingPlan") return subscriptionPlanLabels[value as keyof typeof subscriptionPlanLabels] ?? value;
+  if (field === "billingCycle") return billingCycleLabels[value as keyof typeof billingCycleLabels] ?? value;
+  if (field === "status") return subscriptionStatusLabels[value as keyof typeof subscriptionStatusLabels] ?? value;
+  if (field === "currentPeriodEnd" || field === "nextBillingAt") return formatSubscriptionDate(value);
+  return value;
+}
+
+function SubscriptionAuditDetails({ details }: { details: AuditEntry["details"] }) {
+  const { subscription, reason, note } = details;
+  if (!subscription) return null;
+  const { effective, months, changes } = subscription;
+  return <>
+    {reason && <p><strong>{auditDetailsCopy.reason}</strong> {reason}</p>}
+    {effective && <p><strong>Effective</strong> {subscriptionAuditTimingLabels[effective]}</p>}
+    {months && <p><strong>Free time</strong> {months} {months === 1 ? "month" : "months"}</p>}
+    {changes.map(({ field, before, after }) => (
+      <p key={field} className={field === "notes" ? "audit-details-note" : undefined}>
+        <strong>{subscriptionAuditFieldLabels[field]}</strong>{" "}
+        {before === after ? subscriptionAuditValue(field, after) : <>
+          From {subscriptionAuditValue(field, before)} to {subscriptionAuditValue(field, after)}
+        </>}
+      </p>
+    ))}
+    {note && <AuditNote text={note} />}
+  </>;
+}
+
 function detailContent(entry: AuditEntry, canViewNotes: boolean) {
   const { action, details } = entry;
+  if (details.subscription) return canViewNotes ? <SubscriptionAuditDetails details={details} /> : null;
   switch (action) {
     case "approved":
       return details.checklist ? <AuditChecklist checklist={details.checklist} /> : null;

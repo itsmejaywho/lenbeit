@@ -1,24 +1,30 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { permissionLabels, roleLabels, staffRoleOptions } from "../../lib/admin-labels";
-import { can, permissions, type StaffRole } from "../../lib/admin-roles";
-import { validateInviteEmail } from "../../lib/admin-team";
+import { roleLabels, staffRoleOptions } from "../../lib/admin-labels";
+import type { StaffRole } from "../../lib/admin-roles";
+import { hashInviteToken, validateInviteEmail } from "../../lib/admin-team";
 import { useFormField } from "../../lib/useFormField";
 import { Dropdown } from "../ui/Dropdown";
-import { CheckIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
+import { StaffRolePermissions } from "./StaffRolePermissions";
 
-export function TeamInvite({ close, announce }: { close: () => void; announce: (message: string) => void }) {
+export function TeamInvite({ close, announce }: {
+  close: () => void;
+  announce: (email: string, role: StaffRole, sentAt: string, token: string, tokenHash: string) => void;
+}) {
   const { members, updateTeam } = useAdminQueue();
   const [role, setRole] = useState<StaffRole>("reviewer");
   const email = useFormField((value) => validateInviteEmail(value, members));
   const note = useFormField((value) => value.length > 200 ? "Use 200 characters or fewer." : null);
   const emailInput = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLTextAreaElement>(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     const emailError = email.validateForSubmit();
     const noteError = note.validateForSubmit();
     if (emailError || noteError) {
@@ -26,9 +32,22 @@ export function TeamInvite({ close, announce }: { close: () => void; announce: (
       return;
     }
     const address = email.value.trim().toLowerCase();
-    updateTeam({ type: "invite", email: address, role, note: note.value, date: new Date().toISOString() });
-    announce(`Invite sent to ${address}. The link expires in 48 hours.`);
-    close();
+    setSending(true);
+    setSendError("");
+    try {
+      const date = new Date().toISOString();
+      const token = crypto.randomUUID();
+      const tokenHash = await hashInviteToken(token);
+      if (await updateTeam({ type: "invite", email: address, role, note: note.value, date, tokenHash })) {
+        announce(address, role, date, token, tokenHash);
+        close();
+        return;
+      }
+    } catch {
+      // The placeholder store can be unavailable if the browser blocks storage.
+    }
+    setSending(false);
+    setSendError("Could not send the invite. Try again.");
   }
 
   return (
@@ -46,14 +65,7 @@ export function TeamInvite({ close, announce }: { close: () => void; announce: (
           const option = staffRoleOptions.find(({ id }) => id === value);
           if (option) setRole(option.id);
         }} />
-        <section className="team-role-preview" aria-labelledby="team-role-preview-heading">
-          <h3 id="team-role-preview-heading">What this role can do</h3>
-          <ul aria-label={`${roleLabels[role]} permissions`}>
-            {permissions.filter((permission) => can({ role }, permission)).map((permission) => (
-              <li key={permission}><CheckIcon />{permissionLabels[permission]}</li>
-            ))}
-          </ul>
-        </section>
+        <StaffRolePermissions role={role} headingId="team-role-preview-heading" heading="h3" />
       </div>
       <div className="team-form-field">
         <label htmlFor="team-invite-note">Personal note <span className="admin-muted">(optional)</span></label>
@@ -63,9 +75,10 @@ export function TeamInvite({ close, announce }: { close: () => void; announce: (
         <span id="team-invite-note-length" className="admin-muted">{note.value.length}/200 characters</span>
         <p id="team-invite-note-error" className="team-field-error" aria-live="polite">{note.error}</p>
       </div>
+      <p className="team-field-error" aria-live="polite">{sendError}</p>
       <div className="admin-decision-actions">
         <button className="button button-outline" type="button" onClick={close}>Cancel</button>
-        <button className="button button-dark" type="submit">Send invite</button>
+        <button className="button button-dark" type="submit" disabled={sending}>Send invite</button>
       </div>
     </form>
   );

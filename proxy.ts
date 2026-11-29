@@ -5,6 +5,7 @@ import { can } from "./lib/admin-roles";
 import { demoRoleCookie, readDemoRole } from "./lib/demo-role";
 
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/admin/accept-invite") return NextResponse.next();
   // UX only. This is NOT security. The PHP backend must check the permission on every request.
   // TODO: Require two-factor authentication for staff. Public registration must never create reviewers or admins.
   const role = readDemoRole(request.cookies.get(demoRoleCookie)?.value);

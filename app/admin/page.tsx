@@ -1,13 +1,17 @@
-import Link from "next/link";
-import { MyActivity } from "../../components/admin/StaffActivity";
-import { adminQueuePath } from "../../lib/admin-labels";
+import { OverviewSubscriptions } from "../../components/admin/OverviewSubscriptions";
+import { OverviewVerification } from "../../components/admin/OverviewVerification";
+import { OverviewActivity } from "../../components/admin/StaffActivity";
+import "./overview.css";
+import "./overview-subscriptions.css";
+import "./subscription-detail.css";
 
 export default function AdminOverview() {
   return (
     <main className="admin-placeholder-page admin-overview">
       <h1>Overview</h1>
-      <Link href={adminQueuePath} className="button button-dark">Open landlord verification</Link>
-      <MyActivity />
+      <OverviewVerification />
+      <OverviewSubscriptions />
+      <OverviewActivity />
     </main>
   );
 }

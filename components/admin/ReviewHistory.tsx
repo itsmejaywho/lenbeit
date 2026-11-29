@@ -3,6 +3,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import { auditTimestamp, isRemovedAuditActor, newestAuditFirst } from "../../lib/admin-audit";
 import { auditHistorySentence } from "../../lib/admin-labels";
+import { can } from "../../lib/admin-roles";
 import { DetailCard } from "../ui/DetailCard";
 import { ClockIcon } from "../ui/icons";
 import { useAdminQueue } from "./AdminQueueContext";
@@ -29,12 +30,15 @@ function relativeDate(value: string, now: number | null) {
 }
 
 export function ReviewHistory({ submissionId }: { submissionId: string }) {
-  const { auditEntries, members } = useAdminQueue();
+  const { auditEntries, members, user } = useAdminQueue();
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
   const now = useSyncExternalStore(subscribeToClock, getCurrentMinute, () => null);
   // TODO: GET /api/admin/landlords/{id}/history must require review_landlords and omit IP addresses.
-  const entries = auditEntries.filter(({ targetId }) => targetId === submissionId).sort(newestAuditFirst);
+  // Require view_subscriptions before returning subscription entries.
+  const canViewSubscriptions = can(user, "view_subscriptions");
+  const entries = auditEntries.filter(({ targetId, details }) => targetId === submissionId
+    && (!details.subscription || canViewSubscriptions)).sort(newestAuditFirst);
 
   return (
     <DetailCard icon={<ClockIcon />} title="History">

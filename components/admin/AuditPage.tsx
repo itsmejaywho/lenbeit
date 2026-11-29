@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { auditTimestamp, isRemovedAuditActor, newestAuditFirst } from "../../lib/admin-audit";
-import { adminAuditPath, auditActionCopy, auditRoleLabels, statusLabels } from "../../lib/admin-labels";
+import { adminAuditPath, auditActionCopy, auditActionLabel, auditRoleLabels, statusLabels } from "../../lib/admin-labels";
 import { queueHref } from "../../lib/admin-review";
 import { can } from "../../lib/admin-roles";
 import { Dropdown } from "../ui/Dropdown";
@@ -148,7 +148,7 @@ export function AuditPage() {
   return (
     <main ref={pageBody} className="admin-review-detail audit-page">
       <header className="audit-heading">
-        <div><h1>Audit log</h1><p>A record of every review action. Entries cannot be edited or deleted.</p></div>
+        <div><h1>Audit log</h1><p>A record of review and subscription actions. Entries cannot be edited or deleted.</p></div>
         {showIp && <div className="audit-export">
           {/* TODO: Make exports admin-only, limit the amount exported, and audit each export. */}
           <button type="button" className="button button-outline" onClick={() => setExportMessage("Coming soon.")}>Export CSV</button>
@@ -181,7 +181,7 @@ export function AuditPage() {
                       <span className="audit-person-role">{auditRoleLabels[entry.actorRole]}</span>
                     </div>
                   </div></td>
-                  <td role="cell"><span className="audit-cell-label" aria-hidden="true">Action</span><span className="admin-chip audit-action" data-action={entry.action}>{auditActionCopy[entry.action].label}</span></td>
+                  <td role="cell"><span className="audit-cell-label" aria-hidden="true">Action</span><span className="admin-chip audit-action" data-action={entry.action}>{auditActionLabel(entry)}</span></td>
                   <td role="cell"><span className="audit-cell-label" aria-hidden="true">Landlord</span><Link className="admin-text-link" href={queueHref("", entry.targetId)}>{entry.targetName}</Link></td>
                   <td role="cell" className="audit-entry-detail"><span className="audit-cell-label" aria-hidden="true">Details</span>
                     <AuditDetails entry={entry} />

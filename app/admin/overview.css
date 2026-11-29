@@ -1,0 +1,56 @@
+.overview-metric-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.overview-metric-card {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: minmax(2.2em, auto) auto auto;
+  align-content: start;
+  justify-items: start;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--pending-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+:is(a, button).overview-metric-card { cursor: pointer; }
+:is(a, button).overview-metric-card:is(:hover, :focus-visible) { border-color: var(--clay); }
+.overview-metric-value { color: var(--text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.overview-metric-card :is(.overview-metric-value, .overview-metric-support) button {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.overview-metric-tooltip { visibility: hidden; font-size: 11px; }
+.overview-metric-card:is(:hover, :focus-visible) .overview-metric-tooltip { visibility: visible; }
+.overview-needs-review, .overview-recent-activity { margin-top: 14px; }
+.overview-needs-review .detail-card-header { flex-wrap: wrap; }
+.overview-needs-review .detail-card-action { min-width: 0; margin-left: auto; }
+.overview-needs-review .detail-card-action .button { white-space: normal; text-align: center; }
+.overview-review-list { margin: 0; padding: 0; list-style: none; }
+.overview-review-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.overview-review-list li:first-child { padding-top: 0; }
+.overview-review-list li:last-child { padding-bottom: 0; border-bottom: 0; }
+.overview-review-list li > div { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+.overview-review-list strong { font-size: 13px; }
+.overview-review-list span { color: var(--pending-text); font-size: 12px; }
+.overview-review-list .button { min-height: 34px; padding: 3px 9px; font-size: 12px; }
+
+@media (min-width: 768px) {
+  .overview-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .overview-metric-card:last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 1280px) {
+  .overview-metric-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

@@ -1,5 +1,5 @@
 export const verificationPlaceholderData = {
-  mobile: "+63 917 555 0142",
+  mobile: "+1 202-555-0100",
   email: "jordan.reyes@example.com",
   submittedAt: "12 Mar 2026",
   reviewedAt: "14 Mar 2026",
